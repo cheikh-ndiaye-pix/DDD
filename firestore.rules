@@ -1,0 +1,45 @@
+rules_version = '2';
+// RÈGLES DE DÉMONSTRATION : tout utilisateur connecté peut lire/écrire les données de l'application,
+// seul l'admin peut modifier les voix. À durcir avant une vraie mise en production (soldes, versements).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email != null
+        && request.auth.token.email.lower() == 'papadioup11@gmail.com';
+    }
+
+    // Voix de l'assistant : lecture pour tous les connectés, écriture admin seulement
+    match /aiVoices/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /auditLogs/{id} {
+      allow read: if isAdmin();
+      allow create: if signedIn();
+    }
+    match /publicDirecteurs/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Données de l'application (users contient aussi history, destinations, tickets, versements)
+    match /users/{uid}/{document=**} { allow read, write: if signedIn(); }
+    match /users/{uid} { allow read, write: if signedIn(); }
+    match /{path=**}/destinations/{id} { allow read: if signedIn(); }
+
+    match /notifications/{id}        { allow read, write: if signedIn(); }
+    match /tickets/{id}              { allow read, write: if signedIn(); }
+    match /wallets/{id}              { allow read, write: if signedIn(); }
+    match /versements/{id}           { allow read, write: if signedIn(); }
+    match /pending/{id}              { allow read, write: if signedIn(); }
+    match /bus_locations/{id}        { allow read, write: if signedIn(); }
+    match /bus_traces/{id}           { allow read, write: if signedIn(); }
+    match /shipments/{id}            { allow read, write: if signedIn(); }
+    match /commissions/{id}          { allow read, write: if signedIn(); }
+    match /recharges/{id}            { allow read, write: if signedIn(); }
+    match /transfers/{id}            { allow read, write: if signedIn(); }
+    match /withdrawal_requests/{id}  { allow read, write: if signedIn(); }
+  }
+}
