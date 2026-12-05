@@ -308,8 +308,16 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <div class="ticket-thermal" id="ticketThermalContent"></div>
     <div id="ticketHandoffZone" style="display:none;"></div>
     <button id="ticketTripBtn" class="btn btn-purple btn-full" style="display:none;margin-top:14px;" onclick="openTripRoute()">🗺️ Voir l'itinéraire du bus</button>
+    <button id="ticketLostBtn" class="btn btn-full" style="display:none;margin-top:10px;background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;" onclick="openLostGoods()">📦 Marchandise perdue</button>
     <button id="ticketPrintBtn" class="btn btn-secondary btn-full" style="margin-top:14px;" onclick="printTicket()">🖨️ Imprimer</button>
     <button class="btn btn-primary btn-full" style="margin-top:10px;" onclick="closeTicket()">✓ Fermer</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalLost" style="display:none;z-index:300;" onclick="if(event.target===this)closeModal('modalLost')">
+  <div class="modal-box">
+    <div class="modal-header"><div style="font-weight:900;font-size:18px;">📦 Marchandise perdue</div><button class="modal-close" onclick="closeModal('modalLost')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body" id="lostBody"></div>
   </div>
 </div>
 
@@ -495,11 +503,6 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         <button onclick="openTrackBus();setTimeout(()=>document.getElementById('trackDestInput')?.focus(),400)" style="width:100%;background:linear-gradient(135deg,#7c3aed,#4c1d95);border:none;border-radius:16px;padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:12px;color:#fff;font-weight:900;font-size:13px;font-family:'Space Grotesk',sans-serif;margin-bottom:16px;">
           <div style="font-size:24px;">🧭</div>
           <div style="text-align:left;flex:1;">Trouver un bus<div style="font-size:10px;font-weight:600;color:#ddd6fe;margin-top:2px;">Écrivez votre destination, ou voyez les bus proches de vous en direct</div></div>
-          <div style="font-size:18px;">→</div>
-        </button>
-                <button onclick="openColis()" style="width:100%;background:linear-gradient(135deg,#f59e0b,#b45309);border:none;border-radius:16px;padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:12px;color:#fff;font-weight:900;font-size:13px;font-family:'Space Grotesk',sans-serif;margin-bottom:16px;">
-          <div style="font-size:24px;">📦</div>
-          <div style="text-align:left;flex:1;">Marchandises (colis en bus)<div style="font-size:10px;font-weight:600;color:#fde68a;margin-top:2px;">Envoyer ou récupérer une marchandise en suivant le bus en direct</div></div>
           <div style="font-size:18px;">→</div>
         </button>
         <div id="activeTicketBanner" style="display:none;background:#DF002415;border:2px solid #DF002466;border-radius:18px;padding:14px 16px;margin-bottom:16px;cursor:pointer;" onclick="showActiveTicket()">
@@ -5674,6 +5677,7 @@ window.showTicketData=(t)=>{
     renderQR('ticketHandoffQRWrap',payload,240,'M');
   }else if(handoff){handoff.style.display='none';handoff.innerHTML='';}
   if(S.role==='passenger'){cacheTicket(t);cacheActiveTicket(t);showDescendBtn(t);}
+  {const lb=document.getElementById('ticketLostBtn');if(lb){if(S.role==='passenger'&&t.vehicle){window._lostTicket=t;lb.style.display='block';}else{lb.style.display='none';}}}
   {const tb=document.getElementById('ticketTripBtn');if(tb){if(S.role==='passenger'&&t.vehicle&&t.payMode!=='especes'){window._tripTicket=t;tb.style.display='block';}else{tb.style.display='none';}}}
 };
 // Réception d'un ticket transmis directement par le QR du receveur (sans réseau)
@@ -5701,6 +5705,30 @@ window.importTicketFromQR=(raw)=>{
   notify('✅','Ticket reçu !',fmt(t.price)+' FCFA · '+(t.to||''));
 };
 window.closeTicket=()=>document.getElementById('ticketOverlay').style.display='none';
+// ── MARCHANDISE PERDUE : depuis un ticket déjà acheté, le client voit l'immatriculation du bus et le prénom du receveur ──
+window.openLostGoods=async()=>{
+  const t=window._lostTicket;if(!t)return;
+  const body=document.getElementById('lostBody');
+  const plate=String(t.vehicle||'').trim();
+  body.innerHTML='<div style="text-align:center;color:#888;padding:28px 0;font-size:13px;">Recherche du receveur…</div>';
+  openModal('modalLost');
+  let first='';
+  const firstWord=n=>String(n||'').trim().split(/\s+/)[0]||'';
+  try{
+    let rUid=t.busUid||'';
+    if(!rUid&&t.busId){const w=await getDoc(doc(db,'wallets',String(t.busId)));if(w.exists())rUid=w.data().uid||'';}
+    if(rUid){const u=await getDoc(doc(db,'users',rUid));if(u.exists())first=firstWord(u.data().name);}
+    if(!first&&plate){const q=await getDocs(query(collection(db,'users'),where('role','==','receiver'),where('vehicle','==',plate),limit(1)));if(!q.empty)first=firstWord(q.docs[0].data().name);}
+  }catch(e){console.warn('[marchandise perdue]',e);}
+  const row=(label,val,big)=>`<div style="background:#ffffff08;border:1px solid #ffffff12;border-radius:14px;padding:14px 16px;margin-bottom:10px;"><div style="font-size:10px;font-weight:800;color:#888;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">${label}</div><div style="font-weight:900;font-size:${big?'26px':'20px'};letter-spacing:${big?'2px':'0'};">${val}</div></div>`;
+  body.innerHTML=
+    `<div style="background:#f59e0b15;border:1px solid #f59e0b44;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#fcd34d;line-height:1.6;">Vous avez perdu une marchandise pendant ce trajet ? Voici le bus et le receveur à contacter.</div>`+
+    row('Immatriculation du bus',_escH(plate||'—'),true)+
+    row('Receveur',first?_escH(first):'<span style="color:#888;font-size:14px;font-weight:700;">Non disponible pour le moment</span>',false)+
+    `<div style="font-size:11px;color:#888;line-height:1.6;margin:6px 2px 14px;">Trajet : ${_escH(t.from||'—')} → ${_escH(t.to||'—')} · ${_escH(t.date||'')} ${_escH(t.time||'')}</div>`+
+    `<button class="btn btn-primary btn-full" onclick="closeModal('modalLost')">✓ Fermer</button>`;
+};
+
 // Rafraîchir affichage quand la connexion revient
 window.addEventListener('online',()=>{if(S.role==='passenger')loadPassTickets();});
 window.addEventListener('offline',()=>{if(S.role==='passenger')renderPassTicketsList(getCachedTickets(),true);});
