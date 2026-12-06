@@ -1314,7 +1314,7 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-ap
 import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,sendPasswordResetEmail,signInAnonymously}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import{getFirestore,doc,setDoc,getDoc,getDocFromCache,updateDoc,addDoc,collection,collectionGroup,query,where,getDocs,onSnapshot,deleteDoc,increment,serverTimestamp,orderBy,limit,getCountFromServer,arrayUnion,arrayRemove,runTransaction,writeBatch}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import{enableIndexedDbPersistence}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import{getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
+import{getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll,deleteObject}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
 
 const FC={apiKey:"AIzaSyCQVZDi7Gu57zQSseH97vzDU7oAwudnW5k",authDomain:"ddd-d7696.firebaseapp.com",projectId:"ddd-d7696",storageBucket:"ddd-d7696.firebasestorage.app",messagingSenderId:"133580601969",appId:"1:133580601969:web:0721fbcc8ee935340739d0",measurementId:"G-KGYNRC2G53"};
 const BACKEND_URL=location.origin; // ce déploiement a son propre dossier /api
@@ -4800,25 +4800,56 @@ function aiSpeak(text,key,onEnd){
     aiStopListen();
     try{S.aiAudio&&S.aiAudio.pause();}catch(e){}
     try{speechSynthesis.cancel();}catch(e){}
-    const url=key&&S.aiVoices&&(S.aiVoices[S.aiLang+'_'+key]||(VC_FALLBACK[key]&&S.aiVoices[S.aiLang+'_'+VC_FALLBACK[key]]));
-    if(url){
+    const lang=S.aiLang;
+    const playUrl=(url)=>{
       const a=_getPlayer();try{a.pause();}catch(_){}a.src=url;a.volume=1;S.aiAudio=a;
       a.onended=()=>{if(S.aiAudio===a&&onEnd)onEnd();};
-      a.onerror=()=>{if(S.aiLang==='wo'){if(onEnd)onEnd();return;}aiTTS(text,onEnd,key);};
+      a.onerror=()=>{
+        if(lang==='wo'){
+          if(!playUrl._retry&&key){playUrl._retry=1;try{delete S.aiVoices[lang+'_'+key];}catch(_){}aiFetchVoice(lang,key).then(u2=>{if(u2&&S.aiLang===lang)playUrl(u2);else if(onEnd)onEnd();});return;}
+          if(onEnd)onEnd();return;
+        }
+        aiTTS(text,onEnd,key);
+      };
       a.play().then(()=>{S.aiPendingSpeak=null;}).catch(()=>{S.aiPendingSpeak={text,key,onEnd,at:Date.now()};});
+    };
+    const url=key&&S.aiVoices&&(S.aiVoices[lang+'_'+key]||(VC_FALLBACK[key]&&S.aiVoices[lang+'_'+VC_FALLBACK[key]]));
+    if(url){playUrl(url);return;}
+    // Wolof : uniquement les vocaux enregistrés par l'admin, jamais la voix du téléphone.
+    // Si le vocal n'est pas encore en mémoire (chargement global trop lent ou échoué), on va le chercher directement.
+    if(lang==='wo'){
+      if(!key){if(onEnd)onEnd();return;}
+      aiFetchVoice(lang,key).then(u=>{
+        if(S.aiLang!==lang)return;
+        if(u){playUrl(u);return;}
+        S._woMissing=S._woMissing||{};
+        if(!S._woMissing[key]){S._woMissing[key]=1;notify('🔇','Vocal wolof introuvable','Aucun vocal wolof sauvegardé pour « '+key+' » (Admin › Voix), ou lecture refusée par les règles Storage/Firestore.');}
+        if(onEnd)onEnd();
+      });
       return;
     }
-    // Wolof : uniquement les vocaux enregistrés par l'admin, jamais la voix du téléphone
-    if(S.aiLang==='wo'){if(onEnd)onEnd();return;}
     aiTTS(text,onEnd,key);
   }catch(e){}
+}
+// Va chercher directement le vocal (langue_phrase) dans Firestore, avec sa phrase de secours
+async function aiFetchVoice(lang,key){
+  const ids=[lang+'_'+key];if(VC_FALLBACK[key])ids.push(lang+'_'+VC_FALLBACK[key]);
+  for(const id of ids){
+    try{const u=await withTimeout(getDownloadURL(storageRef(storage,'aiVoices/'+id)),15000,'voix');if(u){S.aiVoices=S.aiVoices||{};S.aiVoices[id]=u;return u;}}
+    catch(e){if(e.code!=='storage/object-not-found')console.warn('[voix wolof] Storage',id,e.code||e.message);}
+    try{
+      const sn=await withTimeout(getDoc(doc(db,'aiVoices',id)),15000,'voix');
+      if(sn.exists()){const u=sn.data().data||sn.data().url;if(u){S.aiVoices=S.aiVoices||{};S.aiVoices[id]=u;return u;}}
+    }catch(e){console.warn('[voix wolof]',id,e.code||e.message);}
+  }
+  return null;
 }
 async function loadAiVoices(){
   try{
     const sn=await withTimeout(getDocs(collection(db,'aiVoices')),12000,'voix');
     const v={};sn.docs.forEach(d=>{const u=d.data().data||d.data().url;if(u)v[d.id]=u;});
-    S.aiVoices=v;try{localStorage.setItem('tatapay_aiVoices',JSON.stringify(v));}catch(e){}
-  }catch(e){try{S.aiVoices=JSON.parse(localStorage.getItem('tatapay_aiVoices')||'{}');}catch(_){S.aiVoices={};}}
+    S.aiVoices={...(S.aiVoices||{}),...v};try{localStorage.setItem('tatapay_aiVoices',JSON.stringify(S.aiVoices));}catch(e){}
+  }catch(e){try{S.aiVoices={...JSON.parse(localStorage.getItem('tatapay_aiVoices')||'{}'),...(S.aiVoices||{})};}catch(_){S.aiVoices=S.aiVoices||{};}}
 }
 // Débloque le son au premier toucher (sinon le téléphone bloque la voix « presque arrivé » qui part toute seule)
 let _audioUnlocked=false;
@@ -4872,7 +4903,9 @@ let vcSaved={},vcPending={},vcRec=null,vcCur='wo';
 function vcText(l,k){return(VC_TXT[l]&&VC_TXT[l][k])||AI_TXT[l][k];}
 async function renderAdminVoices(){
   const cont=document.getElementById('adminVoixList');if(!cont)return;
-  try{const sn=await getDocs(collection(db,'aiVoices'));vcSaved={};sn.docs.forEach(d=>{vcSaved[d.id]=d.data();});}catch(e){cont.innerHTML='<div style="color:#DF0024;padding:16px;font-size:12px;">Lecture impossible : '+(e.code||e.message)+' (règles Firestore pour aiVoices ?)</div>';return;}
+  vcSaved={};
+  try{const sn=await getDocs(collection(db,'aiVoices'));sn.docs.forEach(d=>{vcSaved[d.id]=d.data();});}catch(e){console.warn('[voix] Firestore',e.code||e.message);}
+  try{const ls=await listAll(storageRef(storage,'aiVoices'));ls.items.forEach(it=>{if(!vcSaved[it.name])vcSaved[it.name]={storage:true};});}catch(e){console.warn('[voix] Storage',e.code||e.message);}
   vcDraw();
 }
 function vcDraw(){
@@ -4911,23 +4944,32 @@ window.vcToggleRec=async(lang,key)=>{
     vcRec={id,mr};mr.start();vcDraw();
   }catch(e){notify('❌','Micro',e.name==='NotAllowedError'?'Permission micro refusée.':e.message);}
 };
-window.vcPlay=(id)=>{const u=vcPending[id]?.url||vcSaved[id]?.data||vcSaved[id]?.url;if(!u)return;try{new Audio(u).play();}catch(e){notify('❌','Lecture','Impossible de lire ce vocal.');}};
+window.vcPlay=async(id)=>{let u=vcPending[id]?.url||vcSaved[id]?.data||vcSaved[id]?.url;if(!u&&vcSaved[id]){try{u=await getDownloadURL(storageRef(storage,'aiVoices/'+id));vcSaved[id].url=u;}catch(e){}}if(!u)return;try{await new Audio(u).play();}catch(e){notify('❌','Lecture','Impossible de lire ce vocal.');}};
 window.vcSave=async(lang,key)=>{
   const id=lang+'_'+key,pd=vcPending[id];if(!pd)return;
   loader('Sauvegarde du vocal…');
   try{
-    // Le vocal est stocké directement dans Firestore (pas de Storage) : plus simple et sans blocage
-    const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(new Error('Lecture du vocal impossible.'));fr.readAsDataURL(pd.blob);});
-    if(data.length>900000)throw new Error('Vocal trop long (max ≈ 30 secondes). Raccourcissez-le.');
-    await withTimeout(setDoc(doc(db,'aiVoices',id),{lang,key,data,ext:pd.ext,by:S.uid,updatedAt:serverTimestamp()}),20000,'sauvegarde');
-    vcSaved[id]={lang,key,data};try{S.aiVoices=S.aiVoices||{};S.aiVoices[id]=data;localStorage.setItem('tatapay_aiVoices',JSON.stringify(S.aiVoices));}catch(e){}try{URL.revokeObjectURL(pd.url);}catch(e){}delete vcPending[id];
+    // Le vocal est envoyé dans Firebase Storage (dossier aiVoices, 2 Mo max) ; Firestore garde seulement le lien
+    if(pd.blob.size>=2*1024*1024)throw new Error('Vocal trop long (max 2 Mo). Raccourcissez-le.');
+    const ref=storageRef(storage,'aiVoices/'+id);
+    await withTimeout(uploadBytes(ref,pd.blob,{contentType:pd.blob.type||('audio/'+(pd.ext||'webm'))}),60000,'envoi du vocal');
+    const url=await withTimeout(getDownloadURL(ref),20000,'lien du vocal');
+    try{await withTimeout(setDoc(doc(db,'aiVoices',id),{lang,key,url,ext:pd.ext,by:S.uid,updatedAt:serverTimestamp()}),20000,'sauvegarde');}
+    catch(eF){console.warn('[voix] lien Firestore non écrit (le vocal reste lisible via Storage)',eF);}
+    vcSaved[id]={lang,key,url};try{S.aiVoices=S.aiVoices||{};S.aiVoices[id]=url;}catch(e){}try{URL.revokeObjectURL(pd.url);}catch(e){}delete vcPending[id];
     loader('',false);vcDraw();notify('✅','Vocal sauvegardé',VC_LABEL[key]);
   }catch(e){loader('',false);notify('❌','Erreur',e.timeout?'Pas de réponse du serveur. Vérifiez la connexion puis réessayez.':((e.code?e.code+' — ':'')+e.message));}
 };
 window.vcDelete=async(lang,key)=>{
   if(!confirm('Supprimer ce vocal ? L\'assistant reprendra la voix du téléphone.'))return;
   const id=lang+'_'+key;
-  try{await deleteDoc(doc(db,'aiVoices',id));delete vcSaved[id];vcDraw();notify('🗑️','Supprimé','Vocal supprimé.');}catch(e){notify('❌','Erreur',e.message);}
+  try{
+    let err=null;
+    try{await deleteObject(storageRef(storage,'aiVoices/'+id));}catch(e){if(e.code!=='storage/object-not-found')err=e;}
+    try{await deleteDoc(doc(db,'aiVoices',id));}catch(e){if(!err)err=e;}
+    if(err)throw err;
+    delete vcSaved[id];try{delete S.aiVoices[id];}catch(e){}vcDraw();notify('🗑️','Supprimé','Vocal supprimé.');
+  }catch(e){notify('❌','Erreur',(e.code?e.code+' — ':'')+e.message);}
 };
 
 const aiAutoListen=()=>{const p=document.getElementById('aiPanel');if(p&&p.style.display==='block')aiListen(true);};
