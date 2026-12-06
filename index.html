@@ -364,6 +364,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
   </div>
 </div>
 
+<div id="simBadge" style="display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;z-index:400;pointer-events:none;background:#FDEF42;color:#1f2937;font-size:10px;font-weight:800;letter-spacing:1px;padding:3px 9px;border-radius:999px;">SIMULATION</div>
 <div class="screen active" id="screenSplash" style="background:#0f3d24;color:#1f2937;">
   <div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;background:#0f3d24;overflow:hidden;">
     <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 28px 10px;text-align:center;">
@@ -946,6 +947,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <div class="admin-tab" id="adminTab-users">
       <input type="text" class="admin-search" id="userSearch" placeholder="🔍 Rechercher (nom, email, wallet)…" oninput="filterAdminList('users')"/>
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <button class="admin-action-btn" style="background:#FDEF4222;color:#FDEF42;border:1px solid #FDEF4244;" onclick="adminTopUpClients()">🎁 5 000 FCFA à tous les clients</button>
         <button class="admin-action-btn" style="background:#009A4422;color:#009A44;border:1px solid #009A4444;" onclick="filterByRole('all')">Tous</button>
         <button class="admin-action-btn" style="background:#ffffff10;color:#aaa;border:1px solid #ffffff20;" onclick="filterByRole('passenger')">Passagers</button>
         <button class="admin-action-btn" style="background:#ffffff10;color:#aaa;border:1px solid #ffffff20;" onclick="filterByRole('receiver')">Receveurs</button>
@@ -1316,6 +1318,9 @@ import{getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll}from'http
 
 const FC={apiKey:"AIzaSyCQVZDi7Gu57zQSseH97vzDU7oAwudnW5k",authDomain:"ddd-d7696.firebaseapp.com",projectId:"ddd-d7696",storageBucket:"ddd-d7696.firebasestorage.app",messagingSenderId:"133580601969",appId:"1:133580601969:web:0721fbcc8ee935340739d0",measurementId:"G-KGYNRC2G53"};
 const BACKEND_URL=location.origin; // ce déploiement a son propre dossier /api
+const SIMULATION=true; // true = recharges et retraits simulés (aucun vrai argent) ; mettre false pour le mode réel
+const WITHDRAW_URL=SIMULATION?'/api/simulate?op=withdraw':'/api/withdraw';
+document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('simBadge');if(b)b.style.display=SIMULATION?'block':'none';});
 const fbApp=initializeApp(FC);
 const auth=getAuth(fbApp);
 const db=getFirestore(fbApp);
@@ -1742,7 +1747,7 @@ window.doAuth=async()=>{
       try{
       if(S.authRole==='passenger'){
         const walletId='TP-'+uid.slice(0,6).toUpperCase();
-        await setDoc(doc(db,'users',uid),{walletId,name,email,phone,role:'passenger',status:'approved',balance:0,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
+        await setDoc(doc(db,'users',uid),{walletId,name,email,phone,role:'passenger',status:'approved',balance:WELCOME_BALANCE,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
         await setDoc(doc(db,'wallets',walletId),{uid,role:'passenger'});
       }else if(S.authRole==='receiver'){
         const address=document.getElementById('authAddress')?.value.trim()||'';
@@ -1868,7 +1873,7 @@ window.doGuest=async()=>{
     const ex=await getDoc(doc(db,'users',uid));
     if(!ex.exists()){
       const walletId='TP-'+uid.slice(0,6).toUpperCase();
-      await setDoc(doc(db,'users',uid),{walletId,name:'Invité',email:'',phone:'',role:'passenger',status:'approved',balance:0,guest:true,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
+      await setDoc(doc(db,'users',uid),{walletId,name:'Invité',email:'',phone:'',role:'passenger',status:'approved',balance:WELCOME_BALANCE,guest:true,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
       await setDoc(doc(db,'wallets',walletId),{uid,role:'passenger'});
     }
     S.expectedLoginRole='passenger';
@@ -3907,7 +3912,7 @@ window.doOwnerWithdraw=async()=>{
   try{
     // Le serveur vérifie l'identité, réserve le solde, puis paie (rembourse si PayTech refuse).
     const token=await auth.currentUser.getIdToken();
-    const res=await fetch(BACKEND_URL+'/api/withdraw',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount,phone,method:operator})});
+    const res=await fetch(BACKEND_URL+WITHDRAW_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount,phone,method:operator})});
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success){loader('',false);notify('❌','Retrait refusé',data?.error||'Retrait refusé.');return;}
     loader('',false);closeModal('modalOwnerWithdraw');
@@ -4055,6 +4060,28 @@ async function syncPublicDirecteurs(){
     if(n)await batch.commit();
   }catch(e){console.warn('syncPublicDirecteurs',e);}
 }
+const WELCOME_BALANCE=5000; // FCFA offerts à chaque client
+// Admin : complète le solde de tous les clients existants à 5 000 FCFA
+window.adminTopUpClients=async()=>{
+  try{
+    const todo=adminAllUsers.filter(u=>u.role==='passenger'&&(u.balance||0)<WELCOME_BALANCE);
+    if(!todo.length){notify('ℹ️','Rien à faire','Tous les clients ont déjà 5 000 FCFA ou plus.');return;}
+    if(!confirm('Compléter le solde de '+todo.length+' client(s) à 5 000 FCFA ?'))return;
+    loader('Crédit en cours…');
+    for(let i=0;i<todo.length;i+=200){
+      const b=writeBatch(db);
+      todo.slice(i,i+200).forEach(u=>{
+        const add=WELCOME_BALANCE-(u.balance||0);
+        b.update(doc(db,'users',u.id),{balance:increment(add)});
+        b.set(doc(collection(db,'users',u.id,'history')),{type:'bonus',label:'Bonus de bienvenue TataPay',amount:add,ts:serverTimestamp()});
+      });
+      await b.commit();
+    }
+    loader('',false);
+    notify('✅','Terminé',todo.length+' client(s) crédité(s).');
+    await loadAdminDashboard();
+  }catch(e){loader('',false);notify('❌','Erreur',e.message);}
+};
 async function loadAdminDashboard(){
   try{
     let _uDocs;
@@ -4212,7 +4239,7 @@ window.adminWithdrawCommission=async()=>{
   for(let attempt=1;attempt<=3;attempt++){
     try{
       const token=await auth.currentUser.getIdToken();
-      const res=await fetch(BACKEND_URL+'/api/withdraw',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount:amt,phone,method,requestId:S.comReqId})});
+      const res=await fetch(BACKEND_URL+WITHDRAW_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount:amt,phone,method,requestId:S.comReqId})});
       const data=await res.json().catch(()=>({}));
       loader('',false);
       if(!res.ok){S.comReqId=null;notify('❌','Échec',data.error||'Retrait refusé.');return;}
@@ -4472,7 +4499,7 @@ window.doWithdraw=async()=>{
   for(let attempt=1;attempt<=3;attempt++){
     try{
       const token=await auth.currentUser.getIdToken();
-      const res=await fetch(BACKEND_URL+'/api/withdraw',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount:amt,phone,method:'wave',requestId:S.wdReqId})});
+      const res=await fetch(BACKEND_URL+WITHDRAW_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount:amt,phone,method:'wave',requestId:S.wdReqId})});
       const data=await res.json().catch(()=>({}));
       if(!res.ok){S.wdReqId=null;return fail(data.error||'Demande refusée.');}
       S.wdReqId=null;
@@ -4503,6 +4530,14 @@ async function rgAttemptInit(amt,attempt){
     ?"Connexion au serveur de paiement…"
     :"Le serveur se réveille (ça peut prendre jusqu'à 1 minute la première fois). Merci de patienter.";
   try{
+    if(SIMULATION){
+      const start=S.profile?.balance||0;
+      const tk=await auth.currentUser.getIdToken();
+      const r=await fetch(BACKEND_URL+'/api/simulate?op=recharge',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},body:JSON.stringify({amount:amt})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Simulation',String(d?.error||'Recharge simulée refusée.').slice(0,160));return;}
+      rgProceedAfterInit({simulated:true,startBalance:start},amt);return;
+    }
     const token=await auth.currentUser.getIdToken();
     const res=await fetch(BACKEND_URL+'/api/payment/init',{
       method:'POST',
@@ -4530,13 +4565,16 @@ async function rgAttemptInit(amt,attempt){
 }
 function rgProceedAfterInit(data,amt){
     document.getElementById('rgWaitTitle').textContent='Ouverture du paiement…';
+    if(data.simulated){document.getElementById('rgWaitTitle').textContent='Paiement simulé…';document.getElementById('rgWaitSub').textContent='Simulation : aucun vrai argent n\'est débité.';}
+    else{
     document.getElementById('rgWaitSub').textContent="Une fenêtre PayTech s'est ouverte. Choisissez votre opérateur et terminez le paiement là-bas — cette page se mettra à jour automatiquement.";
     const payUrl=data.payment_url||data.redirect_url;
     const win=window.open(payUrl,'_blank');
     if(!win){notify('⚠️','Popup bloquée',"Autorisez les popups pour ce site, puis réessayez.");}
+    }
 
     // Attente : le webhook backend crédite le solde via Firestore -> on écoute en temps réel.
-    const startBalance=S.profile?.balance||0;
+    const startBalance=data.startBalance!=null?data.startBalance:(S.profile?.balance||0);
     if(S.rgUnsub)S.rgUnsub();
     S.rgUnsub=onSnapshot(doc(db,'users',S.uid),snap=>{
       if(!snap.exists())return;
