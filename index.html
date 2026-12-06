@@ -4362,7 +4362,11 @@ function updateBalanceUI(){document.getElementById('passBalance').textContent=fm
 // La destination du ticket est un nom (ex : Kounoune) : on la convertit en coordonnées (OpenStreetMap), puis on suit le GPS du passager.
 const ARR={NEAR_KM:0.3,AT_KM:0.1,MAXAGE:4*3600*1000,CENTER:[14.69,-17.45],MAXDIST:90};
 let _arr={sn:null,id:null,dest:null,stage:0};
-function arriveNear(lat,lng,dest){return !!dest&&_haversineKm(lat,lng,dest.lat,dest.lng)<=ARR.NEAR_KM;}
+// Arrêt marqué par le receveur (position GPS exacte) : seuils plus serrés ; arrêt trouvé via OpenStreetMap : seuils plus larges
+const ARR_MARKED={NEAR_KM:0.2,AT_KM:0.06};
+const arrNear=d=>(d&&d.marked)?ARR_MARKED.NEAR_KM:ARR.NEAR_KM;
+const arrAt=d=>(d&&d.marked)?ARR_MARKED.AT_KM:ARR.AT_KM;
+function arriveNear(lat,lng,dest){return !!dest&&_haversineKm(lat,lng,dest.lat,dest.lng)<=arrNear(dest);}
 // ── Arrêts marqués par le receveur (coordonnées exactes), utilisés avant OpenStreetMap ──
 async function recvStopLL(busUid,name){
   try{
@@ -4371,8 +4375,8 @@ async function recvStopLL(busUid,name){
     const sn=await getDocs(collection(db,'users',busUid,'destinations'));
     for(const d of sn.docs){
       const x=d.data();
-      if(_pl(x.to)===k&&Number.isFinite(x.toLat)&&Number.isFinite(x.toLng))return{lat:x.toLat,lng:x.toLng};
-      if(_pl(x.from)===k&&Number.isFinite(x.fromLat)&&Number.isFinite(x.fromLng))return{lat:x.fromLat,lng:x.fromLng};
+      if(_pl(x.to)===k&&Number.isFinite(x.toLat)&&Number.isFinite(x.toLng))return{lat:x.toLat,lng:x.toLng,marked:true};
+      if(_pl(x.from)===k&&Number.isFinite(x.fromLat)&&Number.isFinite(x.fromLng))return{lat:x.fromLat,lng:x.fromLng,marked:true};
     }
   }catch(e){console.warn('[arret] lecture',e);}
   return null;
@@ -4473,9 +4477,9 @@ async function arriveWatchStart(t){
       if(_arr.sn!==t.sn)return;
       if(pos.coords.accuracy>200)return;
       const dk=_haversineKm(pos.coords.latitude,pos.coords.longitude,_arr.dest.lat,_arr.dest.lng);
-      if(!_arr.wasFar){if(dk>ARR.NEAR_KM*1.3||Date.now()-_arr.t0>180000)_arr.wasFar=true;else return;} // au départ on est loin : pas d'annonce tant qu'on n'a pas roulé
-      if(dk<=ARR.AT_KM){arriveWatchStop();arriveFinal(t);return;}
-      if(_arr.stage<1&&dk<=ARR.NEAR_KM){_arr.stage=1;arriveFire(t);}
+      if(!_arr.wasFar){if(dk>arrNear(_arr.dest)*1.3||Date.now()-_arr.t0>180000)_arr.wasFar=true;else return;} // au départ on est loin : pas d'annonce tant qu'on n'a pas roulé
+      if(dk<=arrAt(_arr.dest)){arriveWatchStop();arriveFinal(t);return;}
+      if(_arr.stage<1&&dk<=arrNear(_arr.dest)){_arr.stage=1;arriveFire(t);}
     },()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   }catch(e){console.warn('[arrivee]',e);}
 }
@@ -5529,9 +5533,9 @@ function _tripUpdateDest(){
     const pct=tripD0>0.05?Math.max(0,Math.min(100,Math.round((1-km/tripD0)*100))):0;
     const bar='<div style="height:8px;border-radius:6px;background:#ffffff40;margin-top:8px;overflow:hidden;"><div style="height:100%;width:'+pct+'%;background:#fff;transition:width .6s;"></div></div>';
     if(tripMe)tripMe.setTooltipContent('📍 Vous · '+d);
-    if(km<=ARR.AT_KM){el.style.background='#16a34a';el.style.color='#fff';el.innerHTML='🏁 Vous êtes arrivé à '+_escH(to)+' !<div style="font-size:12px;font-weight:700;margin-top:4px;">Vous pouvez descendre</div>'+bar;
+    if(km<=arrAt(tripDest)){el.style.background='#16a34a';el.style.color='#fff';el.innerHTML='🏁 Vous êtes arrivé à '+_escH(to)+' !<div style="font-size:12px;font-weight:700;margin-top:4px;">Vous pouvez descendre</div>'+bar;
       if(!tripArrBuzz){tripArrBuzz=true;try{if(navigator.vibrate)navigator.vibrate([400,150,400,150,400]);}catch(e){}}}
-    else if(km<=ARR.NEAR_KM){el.style.background='#f59e0b';el.style.color='#1a1a1a';el.innerHTML='🔔 Vous approchez de '+_escH(to)+' · encore '+d+bar;}
+    else if(km<=arrNear(tripDest)){el.style.background='#f59e0b';el.style.color='#1a1a1a';el.innerHTML='🔔 Vous approchez de '+_escH(to)+' · encore '+d+bar;}
     else{el.style.background='#1e3a8a';el.style.color='#fff';el.innerHTML='📏 Il vous reste '+d+' avant '+_escH(to)+bar;}
   }catch(e){}
 }
