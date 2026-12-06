@@ -5205,8 +5205,8 @@ window.showScanPanel=async(walletId,qrBal,qrTs,qrUid)=>{
 // création du ticket, que le montant débité au passager == montant crédité
 // au receveur == prix du ticket (cf. firestore.rules).
 // Taux de commission TataPay sur les tickets payés par portefeuille.
-// 0 = désactivée (phase de lancement). Pour la réactiver : 0.02 = 2 %, 0.01 = 1 %…
-const COMMISSION_RATE=0;
+// 0.02 = 2 % (actuellement). 0 = désactivée, 0.01 = 1 %…
+const COMMISSION_RATE=0.02;
 const calcCommission=(price)=>Math.round(price*COMMISSION_RATE);
 let _adminUid=null;
 async function getAdminUid(){
@@ -5269,7 +5269,7 @@ async function commitTicketSale(paxUid,price,ticketBase,{pendingId=null,offline=
 // Le receveur appuie sur « Encaisser ». On enregistre un ticket (payMode:'especes'),
 // on incrémente seulement les compteurs du jour du receveur (today, count) et PAS son solde
 // TataPay, puisque l'argent est physiquement dans sa poche. Marche aussi hors-ligne.
-// commissionDue = commission que le receveur devra (0 tant que COMMISSION_RATE vaut 0) (non créditée à l'admin ici).
+// commissionDue = commission que le receveur devra (calculée avec COMMISSION_RATE) (non créditée à l'admin ici).
 async function commitCashSale(ticketBase){
   const tkRef=doc(collection(db,'tickets'));
   const ticket={...ticketBase,payMode:'especes',commission:0,commissionDue:calcCommission(ticketBase.price),ts:serverTimestamp()};
