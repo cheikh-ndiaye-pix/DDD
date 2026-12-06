@@ -1602,7 +1602,7 @@ window.setRole=async(r)=>{
   const tabs=S.authTabs||Object.keys(tabIds);
   Object.entries(tabIds).forEach(([role,id])=>{const btn=document.getElementById(id);if(btn)btn.style.cssText=`background:${role===r?colors[role]:'transparent'};color:${role===r?'var(--w)':'#888'};font-size:11px;`;if(btn)btn.style.display=tabs.includes(role)?'inline-block':'none';});
     const bar=document.getElementById('authRoleTabs');if(bar)bar.style.display=tabs.length>1?'flex':'none';
-  {const gb=document.getElementById('guestBtn');if(gb)gb.style.display=(r==='passenger'&&!S.isReg)?'block':'none';}
+  {const gb=document.getElementById('guestBtn');if(gb){gb.style.display=((r==='passenger'||r==='receiver')&&!S.isReg)?'block':'none';gb.textContent=r==='receiver'?'Entrer sans compte (receveur invité)':'Entrer sans compte (passager invité)';}}
   const ttl=document.getElementById('authTitle');if(ttl)ttl.textContent=(S.isReg?'Inscription':'Connexion')+(tabs.length===1?' · '+(ROLE_LABEL[r]||''):'');
   ['fieldsReceiver'].forEach(id=>document.getElementById(id).style.display='none');
   {const fl=document.getElementById('fieldLang');if(fl){fl.style.display=(S.isReg&&r==='passenger')?'block':'none';if(S.isReg&&r==='passenger'){if(!S.regLang)S.regLang=S.lang||'fr';setAppLang(S.regLang,false);}}}
@@ -1871,12 +1871,21 @@ window.doGuest=async()=>{
     const cred=await signInAnonymously(auth);
     const uid=cred.user.uid;
     const ex=await getDoc(doc(db,'users',uid));
+    const gRole=S.authRole==='receiver'?'receiver':'passenger';
     if(!ex.exists()){
-      const walletId='TP-'+uid.slice(0,6).toUpperCase();
-      await setDoc(doc(db,'users',uid),{walletId,name:'Invité',email:'',phone:'',role:'passenger',status:'approved',balance:WELCOME_BALANCE,guest:true,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
-      await setDoc(doc(db,'wallets',walletId),{uid,role:'passenger'});
+      if(gRole==='receiver'){
+        const walletId='RV-'+uid.slice(0,6).toUpperCase();
+        const gDoc={walletId,name:'Receveur invité',email:'',phone:'',role:'receiver',status:'approved',guest:true,directeurUid:'',address:'',gie:'Dakar Dem Dikk',vehicle:'',ligne:'',trajet:'',section:1,zone:'',today:0,count:0,balance:0,linkedOwnerUids:[],pendingOwnerUids:[],approvedOwnerUids:[],createdAt:serverTimestamp()};
+        try{await setDoc(doc(db,'users',uid),gDoc);}
+        catch(eAct){console.warn('[receveur invité] activation refusée, repli en attente',eAct);await setDoc(doc(db,'users',uid),{...gDoc,status:'pending'});}
+        await setDoc(doc(db,'wallets',walletId),{uid,role:'receiver'});
+      }else{
+        const walletId='TP-'+uid.slice(0,6).toUpperCase();
+        await setDoc(doc(db,'users',uid),{walletId,name:'Invité',email:'',phone:'',role:'passenger',status:'approved',balance:WELCOME_BALANCE,guest:true,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
+        await setDoc(doc(db,'wallets',walletId),{uid,role:'passenger'});
+      }
     }
-    S.expectedLoginRole='passenger';
+    S.expectedLoginRole=gRole;
     _authFlowInProgress=false;
     await attemptSessionRestore(cred.user);
   }catch(e){
