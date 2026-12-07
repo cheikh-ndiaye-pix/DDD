@@ -506,6 +506,11 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
           <div style="text-align:left;flex:1;">Trouver un bus<div style="font-size:10px;font-weight:600;color:#ddd6fe;margin-top:2px;">Écrivez votre destination, ou voyez les bus proches de vous en direct</div></div>
           <div style="font-size:18px;">→</div>
         </button>
+        <button onclick="openLostSearch()" style="width:100%;background:linear-gradient(135deg,#f59e0b,#b45309);border:none;border-radius:16px;padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:12px;color:#fff;font-weight:900;font-size:13px;font-family:'Space Grotesk',sans-serif;margin-bottom:16px;">
+          <div style="font-size:24px;">📦</div>
+          <div style="text-align:left;flex:1;">Marchandise perdue<div style="font-size:10px;font-weight:600;color:#fde68a;margin-top:2px;">Gratuit : retrouvez le bus et le receveur avec l'immatriculation</div></div>
+          <div style="font-size:18px;">→</div>
+        </button>
         <div id="activeTicketBanner" style="display:none;background:#DF002415;border:2px solid #DF002466;border-radius:18px;padding:14px 16px;margin-bottom:16px;cursor:pointer;" onclick="showActiveTicket()">
           <div style="font-size:10px;color:#ff8888;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;">🚌 Ticket en cours</div>
           <div style="font-weight:900;font-size:15px;" id="activeTicketLabel">—</div>
@@ -947,6 +952,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <div class="admin-tab" id="adminTab-users">
       <input type="text" class="admin-search" id="userSearch" placeholder="🔍 Rechercher (nom, email, wallet)…" oninput="filterAdminList('users')"/>
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <button class="admin-action-btn" style="background:#FDEF4222;color:#FDEF42;border:1px solid #FDEF4244;" onclick="adminTopUpClients()">🎁 5 000 FCFA à tous les clients</button>
         <button class="admin-action-btn" style="background:#009A4422;color:#009A44;border:1px solid #009A4444;" onclick="filterByRole('all')">Tous</button>
         <button class="admin-action-btn" style="background:#ffffff10;color:#aaa;border:1px solid #ffffff20;" onclick="filterByRole('passenger')">Passagers</button>
         <button class="admin-action-btn" style="background:#ffffff10;color:#aaa;border:1px solid #ffffff20;" onclick="filterByRole('receiver')">Receveurs</button>
@@ -1055,7 +1061,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         <button class="btn btn-primary btn-full" onclick="rgGoStep2()">Continuer →</button>
       </div>
       <div id="rgStep2" style="display:none;">
-        <div style="background:#ffffff08;border-radius:18px;padding:24px;text-align:center;margin-bottom:18px;"><div style="font-size:13px;color:#888;margin-bottom:6px;">Montant à recharger</div><div style="font-weight:900;font-size:32px;color:var(--y);" id="rgAmtBig">— FCFA</div><div id="rgCommNote" style="font-size:12px;color:#aaa;margin-top:10px;line-height:1.6;"></div></div>
+        <div style="background:#ffffff08;border-radius:18px;padding:24px;text-align:center;margin-bottom:18px;"><div style="font-size:13px;color:#888;margin-bottom:6px;">Montant à recharger</div><div style="font-weight:900;font-size:32px;color:var(--y);" id="rgAmtBig">— FCFA</div></div>
         <button class="btn btn-full" onclick="rgPayWithPaytech()" style="background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;font-weight:900;font-size:15px;padding:16px;">💳 Payer avec PayTech</button>
         <button onclick="resetRecharge()" style="width:100%;background:none;border:none;color:#888;margin-top:10px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">← Retour</button>
       </div>
@@ -1313,30 +1319,14 @@ import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-ap
 import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,sendPasswordResetEmail,signInAnonymously}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import{getFirestore,doc,setDoc,getDoc,getDocFromCache,updateDoc,addDoc,collection,collectionGroup,query,where,getDocs,onSnapshot,deleteDoc,increment,serverTimestamp,orderBy,limit,getCountFromServer,arrayUnion,arrayRemove,runTransaction,writeBatch}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import{enableIndexedDbPersistence}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import{getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
+import{getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll,deleteObject}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
 
 const FC={apiKey:"AIzaSyCQVZDi7Gu57zQSseH97vzDU7oAwudnW5k",authDomain:"ddd-d7696.firebaseapp.com",projectId:"ddd-d7696",storageBucket:"ddd-d7696.firebasestorage.app",messagingSenderId:"133580601969",appId:"1:133580601969:web:0721fbcc8ee935340739d0",measurementId:"G-KGYNRC2G53"};
 const BACKEND_URL=location.origin; // ce déploiement a son propre dossier /api
+const WAVE_RECHARGE=false; // true = la recharge passe par Wave Checkout (serveur : /api/wave/recharge/init) ; false = ancien chemin PayTech
 const SIMULATION=true; // true = recharges et retraits simulés (aucun vrai argent) ; mettre false pour le mode réel
-// Retrait : simulé dans l'application (aucun vrai argent) ou réel via le serveur.
-async function fetchWithdraw(init){
-  if(!SIMULATION)return fetch(BACKEND_URL+'/api/withdraw',init);
-  const b=JSON.parse(init.body||'{}');const amt=parseInt(b.amount,10);
-  const reply=(ok,data)=>({ok,json:async()=>data});
-  if(!Number.isInteger(amt)||amt<100)return reply(false,{error:'Montant invalide (min 100 FCFA)'});
-  const uRef=doc(db,'users',S.uid);const ref='SIM-'+Date.now().toString(36).toUpperCase();
-  try{
-    await runTransaction(db,async tx=>{
-      const snap=await tx.get(uRef);
-      if(!snap.exists())throw new Error('Utilisateur introuvable');
-      if((snap.data().balance||0)<amt)throw new Error('Solde insuffisant');
-      tx.update(uRef,{balance:increment(-amt)});
-      tx.set(doc(db,'users',S.uid,'history',ref),{type:'withdraw',label:'Retrait simulé — '+String(b.phone||''),amount:-amt,ref,simulated:true,ts:serverTimestamp()});
-    });
-    return reply(true,{success:true,ref,simulated:true});
-  }catch(e){return reply(false,{error:e.message});}
-}
-document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('simBadge');if(b)b.style.display=SIMULATION?'block':'none';});
+const WITHDRAW_URL=SIMULATION?'/api/simulate?op=withdraw':'/api/withdraw';
+document.addEventListener('DOMContentLoaded',()=>{if(WAVE_RECHARGE&&!SIMULATION){const pb=document.querySelector('#rgStep2 button[onclick="rgPayWithPaytech()"]');if(pb)pb.textContent='🌊 Payer avec Wave';}const b=document.getElementById('simBadge');if(b)b.style.display=SIMULATION?'block':'none';});
 const fbApp=initializeApp(FC);
 const auth=getAuth(fbApp);
 const db=getFirestore(fbApp);
@@ -1618,7 +1608,7 @@ window.setRole=async(r)=>{
   const tabs=S.authTabs||Object.keys(tabIds);
   Object.entries(tabIds).forEach(([role,id])=>{const btn=document.getElementById(id);if(btn)btn.style.cssText=`background:${role===r?colors[role]:'transparent'};color:${role===r?'var(--w)':'#888'};font-size:11px;`;if(btn)btn.style.display=tabs.includes(role)?'inline-block':'none';});
     const bar=document.getElementById('authRoleTabs');if(bar)bar.style.display=tabs.length>1?'flex':'none';
-  {const gb=document.getElementById('guestBtn');if(gb)gb.style.display=(r==='passenger'&&!S.isReg)?'block':'none';}
+  {const gb=document.getElementById('guestBtn');if(gb){gb.style.display=((r==='passenger'||r==='receiver')&&!S.isReg)?'block':'none';gb.textContent=r==='receiver'?'Entrer sans compte (receveur invité)':'Entrer sans compte (passager invité)';}}
   const ttl=document.getElementById('authTitle');if(ttl)ttl.textContent=(S.isReg?'Inscription':'Connexion')+(tabs.length===1?' · '+(ROLE_LABEL[r]||''):'');
   ['fieldsReceiver'].forEach(id=>document.getElementById(id).style.display='none');
   {const fl=document.getElementById('fieldLang');if(fl){fl.style.display=(S.isReg&&r==='passenger')?'block':'none';if(S.isReg&&r==='passenger'){if(!S.regLang)S.regLang=S.lang||'fr';setAppLang(S.regLang,false);}}}
@@ -1763,7 +1753,7 @@ window.doAuth=async()=>{
       try{
       if(S.authRole==='passenger'){
         const walletId='TP-'+uid.slice(0,6).toUpperCase();
-        await setDoc(doc(db,'users',uid),{walletId,name,email,phone,role:'passenger',status:'approved',balance:0,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
+        await setDoc(doc(db,'users',uid),{walletId,name,email,phone,role:'passenger',status:'approved',balance:WELCOME_BALANCE,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
         await setDoc(doc(db,'wallets',walletId),{uid,role:'passenger'});
       }else if(S.authRole==='receiver'){
         const address=document.getElementById('authAddress')?.value.trim()||'';
@@ -1887,12 +1877,21 @@ window.doGuest=async()=>{
     const cred=await signInAnonymously(auth);
     const uid=cred.user.uid;
     const ex=await getDoc(doc(db,'users',uid));
+    const gRole=S.authRole==='receiver'?'receiver':'passenger';
     if(!ex.exists()){
-      const walletId='TP-'+uid.slice(0,6).toUpperCase();
-      await setDoc(doc(db,'users',uid),{walletId,name:'Invité',email:'',phone:'',role:'passenger',status:'approved',balance:0,guest:true,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
-      await setDoc(doc(db,'wallets',walletId),{uid,role:'passenger'});
+      if(gRole==='receiver'){
+        const walletId='RV-'+uid.slice(0,6).toUpperCase();
+        const gDoc={walletId,name:'Receveur invité',email:'',phone:'',role:'receiver',status:'approved',guest:true,directeurUid:'',address:'',gie:'Dakar Dem Dikk',vehicle:'',ligne:'',trajet:'',section:1,zone:'',today:0,count:0,balance:0,linkedOwnerUids:[],pendingOwnerUids:[],approvedOwnerUids:[],createdAt:serverTimestamp()};
+        try{await setDoc(doc(db,'users',uid),gDoc);}
+        catch(eAct){console.warn('[receveur invité] activation refusée, repli en attente',eAct);await setDoc(doc(db,'users',uid),{...gDoc,status:'pending'});}
+        await setDoc(doc(db,'wallets',walletId),{uid,role:'receiver'});
+      }else{
+        const walletId='TP-'+uid.slice(0,6).toUpperCase();
+        await setDoc(doc(db,'users',uid),{walletId,name:'Invité',email:'',phone:'',role:'passenger',status:'approved',balance:WELCOME_BALANCE,guest:true,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
+        await setDoc(doc(db,'wallets',walletId),{uid,role:'passenger'});
+      }
     }
-    S.expectedLoginRole='passenger';
+    S.expectedLoginRole=gRole;
     _authFlowInProgress=false;
     await attemptSessionRestore(cred.user);
   }catch(e){
@@ -3928,7 +3927,7 @@ window.doOwnerWithdraw=async()=>{
   try{
     // Le serveur vérifie l'identité, réserve le solde, puis paie (rembourse si PayTech refuse).
     const token=await auth.currentUser.getIdToken();
-    const res=await fetchWithdraw({method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount,phone,method:operator})});
+    const res=await fetch(BACKEND_URL+WITHDRAW_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount,phone,method:operator})});
     const data=await res.json().catch(()=>({}));
     if(!res.ok||!data.success){loader('',false);notify('❌','Retrait refusé',data?.error||'Retrait refusé.');return;}
     loader('',false);closeModal('modalOwnerWithdraw');
@@ -4076,6 +4075,28 @@ async function syncPublicDirecteurs(){
     if(n)await batch.commit();
   }catch(e){console.warn('syncPublicDirecteurs',e);}
 }
+const WELCOME_BALANCE=5000; // FCFA offerts à chaque client
+// Admin : complète le solde de tous les clients existants à 5 000 FCFA
+window.adminTopUpClients=async()=>{
+  try{
+    const todo=adminAllUsers.filter(u=>u.role==='passenger'&&(u.balance||0)<WELCOME_BALANCE);
+    if(!todo.length){notify('ℹ️','Rien à faire','Tous les clients ont déjà 5 000 FCFA ou plus.');return;}
+    if(!confirm('Compléter le solde de '+todo.length+' client(s) à 5 000 FCFA ?'))return;
+    loader('Crédit en cours…');
+    for(let i=0;i<todo.length;i+=200){
+      const b=writeBatch(db);
+      todo.slice(i,i+200).forEach(u=>{
+        const add=WELCOME_BALANCE-(u.balance||0);
+        b.update(doc(db,'users',u.id),{balance:increment(add)});
+        b.set(doc(collection(db,'users',u.id,'history')),{type:'bonus',label:'Bonus de bienvenue TataPay',amount:add,ts:serverTimestamp()});
+      });
+      await b.commit();
+    }
+    loader('',false);
+    notify('✅','Terminé',todo.length+' client(s) crédité(s).');
+    await loadAdminDashboard();
+  }catch(e){loader('',false);notify('❌','Erreur',e.message);}
+};
 async function loadAdminDashboard(){
   try{
     let _uDocs;
@@ -4233,7 +4254,7 @@ window.adminWithdrawCommission=async()=>{
   for(let attempt=1;attempt<=3;attempt++){
     try{
       const token=await auth.currentUser.getIdToken();
-      const res=await fetchWithdraw({method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount:amt,phone,method,requestId:S.comReqId})});
+      const res=await fetch(BACKEND_URL+WITHDRAW_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount:amt,phone,method,requestId:S.comReqId})});
       const data=await res.json().catch(()=>({}));
       loader('',false);
       if(!res.ok){S.comReqId=null;notify('❌','Échec',data.error||'Retrait refusé.');return;}
@@ -4345,9 +4366,13 @@ function updateBalanceUI(){document.getElementById('passBalance').textContent=fm
 
 // ══ ALERTE « PRESQUE ARRIVÉ » : une voix prévient le passager quand il approche de sa destination ══
 // La destination du ticket est un nom (ex : Kounoune) : on la convertit en coordonnées (OpenStreetMap), puis on suit le GPS du passager.
-const ARR={NEAR_KM:0.02,AT_KM:0.01,MAXAGE:4*3600*1000,CENTER:[14.69,-17.45],MAXDIST:90};
+const ARR={NEAR_KM:0.3,AT_KM:0.1,MAXAGE:4*3600*1000,CENTER:[14.69,-17.45],MAXDIST:90};
 let _arr={sn:null,id:null,dest:null,stage:0};
-function arriveNear(lat,lng,dest){return !!dest&&_haversineKm(lat,lng,dest.lat,dest.lng)<=ARR.NEAR_KM;}
+// Arrêt marqué par le receveur (position GPS exacte) : seuils plus serrés ; arrêt trouvé via OpenStreetMap : seuils plus larges
+const ARR_MARKED={NEAR_KM:0.2,AT_KM:0.06};
+const arrNear=d=>(d&&d.marked)?ARR_MARKED.NEAR_KM:ARR.NEAR_KM;
+const arrAt=d=>(d&&d.marked)?ARR_MARKED.AT_KM:ARR.AT_KM;
+function arriveNear(lat,lng,dest){return !!dest&&_haversineKm(lat,lng,dest.lat,dest.lng)<=arrNear(dest);}
 // ── Arrêts marqués par le receveur (coordonnées exactes), utilisés avant OpenStreetMap ──
 async function recvStopLL(busUid,name){
   try{
@@ -4356,8 +4381,8 @@ async function recvStopLL(busUid,name){
     const sn=await getDocs(collection(db,'users',busUid,'destinations'));
     for(const d of sn.docs){
       const x=d.data();
-      if(_pl(x.to)===k&&Number.isFinite(x.toLat)&&Number.isFinite(x.toLng))return{lat:x.toLat,lng:x.toLng};
-      if(_pl(x.from)===k&&Number.isFinite(x.fromLat)&&Number.isFinite(x.fromLng))return{lat:x.fromLat,lng:x.fromLng};
+      if(_pl(x.to)===k&&Number.isFinite(x.toLat)&&Number.isFinite(x.toLng))return{lat:x.toLat,lng:x.toLng,marked:true};
+      if(_pl(x.from)===k&&Number.isFinite(x.fromLat)&&Number.isFinite(x.fromLng))return{lat:x.fromLat,lng:x.fromLng,marked:true};
     }
   }catch(e){console.warn('[arret] lecture',e);}
   return null;
@@ -4458,9 +4483,9 @@ async function arriveWatchStart(t){
       if(_arr.sn!==t.sn)return;
       if(pos.coords.accuracy>200)return;
       const dk=_haversineKm(pos.coords.latitude,pos.coords.longitude,_arr.dest.lat,_arr.dest.lng);
-      if(!_arr.wasFar){if(dk>ARR.NEAR_KM*1.3||Date.now()-_arr.t0>180000)_arr.wasFar=true;else return;} // au départ on est loin : pas d'annonce tant qu'on n'a pas roulé
-      if(dk<=ARR.AT_KM){arriveWatchStop();arriveFinal(t);return;}
-      if(_arr.stage<1&&dk<=ARR.NEAR_KM){_arr.stage=1;arriveFire(t);}
+      if(!_arr.wasFar){if(dk>arrNear(_arr.dest)*1.3||Date.now()-_arr.t0>180000)_arr.wasFar=true;else return;} // au départ on est loin : pas d'annonce tant qu'on n'a pas roulé
+      if(dk<=arrAt(_arr.dest)){arriveWatchStop();arriveFinal(t);return;}
+      if(_arr.stage<1&&dk<=arrNear(_arr.dest)){_arr.stage=1;arriveFire(t);}
     },()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   }catch(e){console.warn('[arrivee]',e);}
 }
@@ -4493,7 +4518,7 @@ window.doWithdraw=async()=>{
   for(let attempt=1;attempt<=3;attempt++){
     try{
       const token=await auth.currentUser.getIdToken();
-      const res=await fetchWithdraw({method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount:amt,phone,method:'wave',requestId:S.wdReqId})});
+      const res=await fetch(BACKEND_URL+WITHDRAW_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amount:amt,phone,method:'wave',requestId:S.wdReqId})});
       const data=await res.json().catch(()=>({}));
       if(!res.ok){S.wdReqId=null;return fail(data.error||'Demande refusée.');}
       S.wdReqId=null;
@@ -4511,7 +4536,7 @@ window.doWithdraw=async()=>{
 window.openRecharge=()=>{resetRecharge();openModal('modalRecharge');};
 function resetRecharge(){['rgStep1','rgStep2','rgStep3','rgStep4'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.style.display=i===0?'block':'none';});const amt=document.getElementById('rechargeAmt');if(amt)amt.value='';document.querySelectorAll('#modalRecharge .quick-btn').forEach(b=>b.classList.remove('sel'));if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}}
 window.selQuickAmt=(v,btn)=>{document.getElementById('rechargeAmt').value=v;document.querySelectorAll('#modalRecharge .quick-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');};
-window.rgGoStep2=()=>{const v=parseInt(document.getElementById('rechargeAmt').value);if(!v||v<100){notify('⚠️','Montant','Min 100 FCFA.');return;}S.rgAmt=v;document.getElementById('rgAmtBig').textContent=fmt(v)+' FCFA';{const cm=calcRechargeCommission(v);document.getElementById('rgCommNote').textContent='Commission de '+RECHARGE_PCT+' % : '+fmt(cm)+' FCFA · vous recevez '+fmt(v-cm)+' FCFA';}document.getElementById('rgStep1').style.display='none';document.getElementById('rgStep2').style.display='block';};
+window.rgGoStep2=()=>{const v=parseInt(document.getElementById('rechargeAmt').value);if(!v||v<100){notify('⚠️','Montant','Min 100 FCFA.');return;}S.rgAmt=v;document.getElementById('rgAmtBig').textContent=fmt(v)+' FCFA';document.getElementById('rgStep1').style.display='none';document.getElementById('rgStep2').style.display='block';};
 window.rgCancelWait=()=>{if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('ℹ️','En attente','Si le paiement se termine, votre solde sera mis à jour automatiquement.');};
 window.rgPayWithPaytech=async()=>{
   const amt=S.rgAmt;if(!amt)return;
@@ -4526,23 +4551,18 @@ async function rgAttemptInit(amt,attempt){
   try{
     if(SIMULATION){
       const start=S.profile?.balance||0;
-      const ref='SIM-'+Date.now().toString(36).toUpperCase();
-      let net=amt;
-      try{
-        const adminUid=await getAdminUid();
-        const comm=(adminUid&&adminUid!==S.uid)?calcRechargeCommission(amt):0;
-        net=amt-comm;
-        await runTransaction(db,async tx=>{
-          tx.update(doc(db,'users',S.uid),{balance:increment(net)});
-          tx.set(doc(db,'users',S.uid,'history',ref),{type:'recharge',label:'Recharge simulée'+(comm?' (commission '+RECHARGE_PCT+' % : '+comm+' FCFA)':''),amount:net,ref,simulated:true,ts:serverTimestamp()});
-          if(comm){
-            tx.update(doc(db,'users',adminUid),{balance:increment(comm)});
-            tx.set(doc(db,'users',adminUid,'history',ref+'-C'),{type:'commission',label:'Commission recharge '+RECHARGE_PCT+' % — '+ref,amount:comm,ref,ts:serverTimestamp()});
-            tx.set(doc(db,'commissions',ref),{ref,amount:amt,commission:comm,receiverAmt:net,rate:RECHARGE_COMMISSION_RATE,passengerUid:S.uid,source:'recharge',ts:serverTimestamp()});
-          }
-        });
-      }catch(e){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Simulation',String(e.message||'Recharge simulée refusée.').slice(0,160));return;}
-      rgProceedAfterInit({simulated:true,startBalance:start,credit:net},amt);return;
+      const tk=await auth.currentUser.getIdToken();
+      const r=await fetch(BACKEND_URL+'/api/simulate?op=recharge',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},body:JSON.stringify({amount:amt})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Simulation',String(d?.error||'Recharge simulée refusée.').slice(0,160));return;}
+      rgProceedAfterInit({simulated:true,startBalance:start},amt);return;
+    }
+    if(WAVE_RECHARGE){
+      const wtk=await auth.currentUser.getIdToken();
+      const wr=await fetch(BACKEND_URL+'/api/wave/recharge/init',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+wtk},body:JSON.stringify({amount:amt})});
+      const wd=await wr.json().catch(()=>({}));
+      if(!wr.ok||!wd.wave_launch_url){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Recharge Wave (HTTP '+wr.status+')',String(wd?.error||'Le serveur a refusé la demande.').slice(0,160));return;}
+      rgProceedAfterInit({wave_launch_url:wd.wave_launch_url},amt);return;
     }
     const token=await auth.currentUser.getIdToken();
     const res=await fetch(BACKEND_URL+'/api/payment/init',{
@@ -4573,26 +4593,30 @@ function rgProceedAfterInit(data,amt){
     document.getElementById('rgWaitTitle').textContent='Ouverture du paiement…';
     if(data.simulated){document.getElementById('rgWaitTitle').textContent='Paiement simulé…';document.getElementById('rgWaitSub').textContent='Simulation : aucun vrai argent n\'est débité.';}
     else{
+    if(data.wave_launch_url){
+      document.getElementById('rgWaitSub').textContent="Wave va s'ouvrir. Validez le paiement dans Wave, puis revenez ici : votre solde se mettra à jour automatiquement.";
+      window.location.assign(data.wave_launch_url); // Wave doit s'ouvrir directement dans le navigateur (pas dans une fenêtre intégrée)
+    }else{
     document.getElementById('rgWaitSub').textContent="Une fenêtre PayTech s'est ouverte. Choisissez votre opérateur et terminez le paiement là-bas — cette page se mettra à jour automatiquement.";
     const payUrl=data.payment_url||data.redirect_url;
     const win=window.open(payUrl,'_blank');
     if(!win){notify('⚠️','Popup bloquée',"Autorisez les popups pour ce site, puis réessayez.");}
     }
+    }
 
     // Attente : le webhook backend crédite le solde via Firestore -> on écoute en temps réel.
     const startBalance=data.startBalance!=null?data.startBalance:(S.profile?.balance||0);
-    const credit=data.credit!=null?data.credit:amt;
     if(S.rgUnsub)S.rgUnsub();
     S.rgUnsub=onSnapshot(doc(db,'users',S.uid),snap=>{
       if(!snap.exists())return;
       const b=snap.data().balance||0;
-      if(b>=startBalance+credit){
+      if(b>=startBalance+amt){
         if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}
         if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}
         document.getElementById('rgStep3').style.display='none';
         document.getElementById('rgStep4').style.display='block';
-        document.getElementById('rgSuccessDesc').textContent='+'+fmt(credit)+' FCFA ajoutés';
-        notify('✅','Recharge réussie','+'+fmt(credit)+' FCFA');
+        document.getElementById('rgSuccessDesc').textContent='+'+fmt(amt)+' FCFA ajoutés';
+        notify('✅','Recharge réussie','+'+fmt(amt)+' FCFA');
       }
     });
     // Après 6 minutes sans confirmation, on arrête d'attendre activement (le solde se mettra
@@ -4652,25 +4676,17 @@ window.doRecvCharge=async()=>{
     // Transaction : débit receveur + crédit passager + trace dans /recharges,
     // tout ou rien — même principe que le transfert et le ticket.
     const rcRef=doc(collection(db,'recharges'));
-    const adminUid=await getAdminUid();
-    const comm=(adminUid&&adminUid!==S.uid&&adminUid!==paxUid)?calcRechargeCommission(amt):0;
-    const net=amt-comm;
     await runTransaction(db,async(tx)=>{
       const meSnap=await tx.get(doc(db,'users',S.uid));
       const me=meSnap.data();
       if((me.balance||0)<amt)throw new Error('Solde insuffisant.');
       tx.update(doc(db,'users',S.uid),{balance:increment(-amt),opCol:'recharges',opId:rcRef.id});
-      tx.update(doc(db,'users',paxUid),{balance:increment(net),opCol:'recharges',opId:rcRef.id});
-      tx.set(rcRef,{fromUid:S.uid,toUid:paxUid,amount:amt,commission:comm,net,ts:serverTimestamp()});
-      if(comm){
-        tx.update(doc(db,'users',adminUid),{balance:increment(comm)});
-        tx.set(doc(db,'users',adminUid,'history',rcRef.id+'-C'),{type:'commission',label:'Commission recharge '+RECHARGE_PCT+' % — '+rcRef.id,amount:comm,ref:rcRef.id,ts:serverTimestamp()});
-        tx.set(doc(db,'commissions',rcRef.id),{ref:rcRef.id,amount:amt,commission:comm,receiverAmt:net,rate:RECHARGE_COMMISSION_RATE,receiverUid:S.uid,passengerUid:paxUid,source:'recharge-receveur',ts:serverTimestamp()});
-      }
+      tx.update(doc(db,'users',paxUid),{balance:increment(amt),opCol:'recharges',opId:rcRef.id});
+      tx.set(rcRef,{fromUid:S.uid,toUid:paxUid,amount:amt,ts:serverTimestamp()});
       tx.set(doc(collection(db,'users',S.uid,'history')),{type:'recharge_given',label:'Recharge → '+pax.name,amount:-amt,ts:serverTimestamp()});
-      tx.set(doc(collection(db,'users',paxUid,'history')),{type:'recharge',label:'Recharge par '+S.profile.name+(comm?' (commission '+RECHARGE_PCT+' % : '+comm+' FCFA)':''),amount:net,ts:serverTimestamp()});
+      tx.set(doc(collection(db,'users',paxUid,'history')),{type:'recharge',label:'Recharge par '+S.profile.name,amount:amt,ts:serverTimestamp()});
     });
-    loader('',false);closeModal('modalRecvCharge');notify('✅','Recharge effectuée',pax.name+' +'+fmt(net)+' FCFA'+(comm?' (commission '+fmt(comm)+' FCFA)':''));refreshRecvStats();
+    loader('',false);closeModal('modalRecvCharge');notify('✅','Recharge effectuée',pax.name+' +'+fmt(amt)+' FCFA');refreshRecvStats();
   }catch(e){loader('',false);notify('❌','Erreur',e.message);}
 };
 window.openAddTrajet=()=>{['trajetFrom','trajetTo','trajetSection','trajetPrice'].forEach(id=>document.getElementById(id).value='');openModal('modalAddTrajet');};
@@ -4806,25 +4822,56 @@ function aiSpeak(text,key,onEnd){
     aiStopListen();
     try{S.aiAudio&&S.aiAudio.pause();}catch(e){}
     try{speechSynthesis.cancel();}catch(e){}
-    const url=key&&S.aiVoices&&(S.aiVoices[S.aiLang+'_'+key]||(VC_FALLBACK[key]&&S.aiVoices[S.aiLang+'_'+VC_FALLBACK[key]]));
-    if(url){
+    const lang=S.aiLang;
+    const playUrl=(url)=>{
       const a=_getPlayer();try{a.pause();}catch(_){}a.src=url;a.volume=1;S.aiAudio=a;
       a.onended=()=>{if(S.aiAudio===a&&onEnd)onEnd();};
-      a.onerror=()=>{if(S.aiLang==='wo'){if(onEnd)onEnd();return;}aiTTS(text,onEnd,key);};
+      a.onerror=()=>{
+        if(lang==='wo'){
+          if(!playUrl._retry&&key){playUrl._retry=1;try{delete S.aiVoices[lang+'_'+key];}catch(_){}aiFetchVoice(lang,key).then(u2=>{if(u2&&S.aiLang===lang)playUrl(u2);else if(onEnd)onEnd();});return;}
+          if(onEnd)onEnd();return;
+        }
+        aiTTS(text,onEnd,key);
+      };
       a.play().then(()=>{S.aiPendingSpeak=null;}).catch(()=>{S.aiPendingSpeak={text,key,onEnd,at:Date.now()};});
+    };
+    const url=key&&S.aiVoices&&(S.aiVoices[lang+'_'+key]||(VC_FALLBACK[key]&&S.aiVoices[lang+'_'+VC_FALLBACK[key]]));
+    if(url){playUrl(url);return;}
+    // Wolof : uniquement les vocaux enregistrés par l'admin, jamais la voix du téléphone.
+    // Si le vocal n'est pas encore en mémoire (chargement global trop lent ou échoué), on va le chercher directement.
+    if(lang==='wo'){
+      if(!key){if(onEnd)onEnd();return;}
+      aiFetchVoice(lang,key).then(u=>{
+        if(S.aiLang!==lang)return;
+        if(u){playUrl(u);return;}
+        S._woMissing=S._woMissing||{};
+        if(!S._woMissing[key]){S._woMissing[key]=1;notify('🔇','Vocal wolof introuvable','Aucun vocal wolof sauvegardé pour « '+key+' » (Admin › Voix), ou lecture refusée par les règles Storage/Firestore.');}
+        if(onEnd)onEnd();
+      });
       return;
     }
-    // Wolof : uniquement les vocaux enregistrés par l'admin, jamais la voix du téléphone
-    if(S.aiLang==='wo'){if(onEnd)onEnd();return;}
     aiTTS(text,onEnd,key);
   }catch(e){}
+}
+// Va chercher directement le vocal (langue_phrase) dans Firestore, avec sa phrase de secours
+async function aiFetchVoice(lang,key){
+  const ids=[lang+'_'+key];if(VC_FALLBACK[key])ids.push(lang+'_'+VC_FALLBACK[key]);
+  for(const id of ids){
+    try{const u=await withTimeout(getDownloadURL(storageRef(storage,'aiVoices/'+id)),15000,'voix');if(u){S.aiVoices=S.aiVoices||{};S.aiVoices[id]=u;return u;}}
+    catch(e){if(e.code!=='storage/object-not-found')console.warn('[voix wolof] Storage',id,e.code||e.message);}
+    try{
+      const sn=await withTimeout(getDoc(doc(db,'aiVoices',id)),15000,'voix');
+      if(sn.exists()){const u=sn.data().data||sn.data().url;if(u){S.aiVoices=S.aiVoices||{};S.aiVoices[id]=u;return u;}}
+    }catch(e){console.warn('[voix wolof]',id,e.code||e.message);}
+  }
+  return null;
 }
 async function loadAiVoices(){
   try{
     const sn=await withTimeout(getDocs(collection(db,'aiVoices')),12000,'voix');
     const v={};sn.docs.forEach(d=>{const u=d.data().data||d.data().url;if(u)v[d.id]=u;});
-    S.aiVoices=v;try{localStorage.setItem('tatapay_aiVoices',JSON.stringify(v));}catch(e){}
-  }catch(e){try{S.aiVoices=JSON.parse(localStorage.getItem('tatapay_aiVoices')||'{}');}catch(_){S.aiVoices={};}}
+    S.aiVoices={...(S.aiVoices||{}),...v};try{localStorage.setItem('tatapay_aiVoices',JSON.stringify(S.aiVoices));}catch(e){}
+  }catch(e){try{S.aiVoices={...JSON.parse(localStorage.getItem('tatapay_aiVoices')||'{}'),...(S.aiVoices||{})};}catch(_){S.aiVoices=S.aiVoices||{};}}
 }
 // Débloque le son au premier toucher (sinon le téléphone bloque la voix « presque arrivé » qui part toute seule)
 let _audioUnlocked=false;
@@ -4878,7 +4925,9 @@ let vcSaved={},vcPending={},vcRec=null,vcCur='wo';
 function vcText(l,k){return(VC_TXT[l]&&VC_TXT[l][k])||AI_TXT[l][k];}
 async function renderAdminVoices(){
   const cont=document.getElementById('adminVoixList');if(!cont)return;
-  try{const sn=await getDocs(collection(db,'aiVoices'));vcSaved={};sn.docs.forEach(d=>{vcSaved[d.id]=d.data();});}catch(e){cont.innerHTML='<div style="color:#DF0024;padding:16px;font-size:12px;">Lecture impossible : '+(e.code||e.message)+' (règles Firestore pour aiVoices ?)</div>';return;}
+  vcSaved={};
+  try{const sn=await getDocs(collection(db,'aiVoices'));sn.docs.forEach(d=>{vcSaved[d.id]=d.data();});}catch(e){console.warn('[voix] Firestore',e.code||e.message);}
+  try{const ls=await listAll(storageRef(storage,'aiVoices'));ls.items.forEach(it=>{if(!vcSaved[it.name])vcSaved[it.name]={storage:true};});}catch(e){console.warn('[voix] Storage',e.code||e.message);}
   vcDraw();
 }
 function vcDraw(){
@@ -4917,23 +4966,32 @@ window.vcToggleRec=async(lang,key)=>{
     vcRec={id,mr};mr.start();vcDraw();
   }catch(e){notify('❌','Micro',e.name==='NotAllowedError'?'Permission micro refusée.':e.message);}
 };
-window.vcPlay=(id)=>{const u=vcPending[id]?.url||vcSaved[id]?.data||vcSaved[id]?.url;if(!u)return;try{new Audio(u).play();}catch(e){notify('❌','Lecture','Impossible de lire ce vocal.');}};
+window.vcPlay=async(id)=>{let u=vcPending[id]?.url||vcSaved[id]?.data||vcSaved[id]?.url;if(!u&&vcSaved[id]){try{u=await getDownloadURL(storageRef(storage,'aiVoices/'+id));vcSaved[id].url=u;}catch(e){}}if(!u)return;try{await new Audio(u).play();}catch(e){notify('❌','Lecture','Impossible de lire ce vocal.');}};
 window.vcSave=async(lang,key)=>{
   const id=lang+'_'+key,pd=vcPending[id];if(!pd)return;
   loader('Sauvegarde du vocal…');
   try{
-    // Le vocal est stocké directement dans Firestore (pas de Storage) : plus simple et sans blocage
-    const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(new Error('Lecture du vocal impossible.'));fr.readAsDataURL(pd.blob);});
-    if(data.length>900000)throw new Error('Vocal trop long (max ≈ 30 secondes). Raccourcissez-le.');
-    await withTimeout(setDoc(doc(db,'aiVoices',id),{lang,key,data,ext:pd.ext,by:S.uid,updatedAt:serverTimestamp()}),20000,'sauvegarde');
-    vcSaved[id]={lang,key,data};try{S.aiVoices=S.aiVoices||{};S.aiVoices[id]=data;localStorage.setItem('tatapay_aiVoices',JSON.stringify(S.aiVoices));}catch(e){}try{URL.revokeObjectURL(pd.url);}catch(e){}delete vcPending[id];
+    // Le vocal est envoyé dans Firebase Storage (dossier aiVoices, 2 Mo max) ; Firestore garde seulement le lien
+    if(pd.blob.size>=2*1024*1024)throw new Error('Vocal trop long (max 2 Mo). Raccourcissez-le.');
+    const ref=storageRef(storage,'aiVoices/'+id);
+    await withTimeout(uploadBytes(ref,pd.blob,{contentType:pd.blob.type||('audio/'+(pd.ext||'webm'))}),60000,'envoi du vocal');
+    const url=await withTimeout(getDownloadURL(ref),20000,'lien du vocal');
+    try{await withTimeout(setDoc(doc(db,'aiVoices',id),{lang,key,url,ext:pd.ext,by:S.uid,updatedAt:serverTimestamp()}),20000,'sauvegarde');}
+    catch(eF){console.warn('[voix] lien Firestore non écrit (le vocal reste lisible via Storage)',eF);}
+    vcSaved[id]={lang,key,url};try{S.aiVoices=S.aiVoices||{};S.aiVoices[id]=url;}catch(e){}try{URL.revokeObjectURL(pd.url);}catch(e){}delete vcPending[id];
     loader('',false);vcDraw();notify('✅','Vocal sauvegardé',VC_LABEL[key]);
   }catch(e){loader('',false);notify('❌','Erreur',e.timeout?'Pas de réponse du serveur. Vérifiez la connexion puis réessayez.':((e.code?e.code+' — ':'')+e.message));}
 };
 window.vcDelete=async(lang,key)=>{
   if(!confirm('Supprimer ce vocal ? L\'assistant reprendra la voix du téléphone.'))return;
   const id=lang+'_'+key;
-  try{await deleteDoc(doc(db,'aiVoices',id));delete vcSaved[id];vcDraw();notify('🗑️','Supprimé','Vocal supprimé.');}catch(e){notify('❌','Erreur',e.message);}
+  try{
+    let err=null;
+    try{await deleteObject(storageRef(storage,'aiVoices/'+id));}catch(e){if(e.code!=='storage/object-not-found')err=e;}
+    try{await deleteDoc(doc(db,'aiVoices',id));}catch(e){if(!err)err=e;}
+    if(err)throw err;
+    delete vcSaved[id];try{delete S.aiVoices[id];}catch(e){}vcDraw();notify('🗑️','Supprimé','Vocal supprimé.');
+  }catch(e){notify('❌','Erreur',(e.code?e.code+' — ':'')+e.message);}
 };
 
 const aiAutoListen=()=>{const p=document.getElementById('aiPanel');if(p&&p.style.display==='block')aiListen(true);};
@@ -5169,13 +5227,9 @@ window.showScanPanel=async(walletId,qrBal,qrTs,qrUid)=>{
 // création du ticket, que le montant débité au passager == montant crédité
 // au receveur == prix du ticket (cf. firestore.rules).
 // Taux de commission TataPay sur les tickets payés par portefeuille.
-// 0 = désactivée (phase de lancement). Pour la réactiver : 0.02 = 2 %, 0.01 = 1 %…
-const COMMISSION_RATE=0;
+// 0.02 = 2 % (actuellement). 0 = désactivée, 0.01 = 1 %…
+const COMMISSION_RATE=0.02;
 const calcCommission=(price)=>Math.round(price*COMMISSION_RATE);
-// Commission TataPay sur chaque rechargement de portefeuille du client (3 %), prélevée sur le montant rechargé et créditée au compte admin.
-const RECHARGE_COMMISSION_RATE=0.03;
-const calcRechargeCommission=(amt)=>Math.round(amt*RECHARGE_COMMISSION_RATE);
-const RECHARGE_PCT=Math.round(RECHARGE_COMMISSION_RATE*1000)/10;
 let _adminUid=null;
 async function getAdminUid(){
   if(_adminUid)return _adminUid;
@@ -5187,7 +5241,31 @@ async function getAdminUid(){
   }catch(e){console.warn('[adminUid]',e);}
   return null;
 }
+// ── ÉTAPE 1 SÉCURITÉ : le serveur décide du paiement d'un ticket ──
+// false = ancien fonctionnement (le téléphone du receveur écrit les soldes).
+// true  = le téléphone envoie une demande à /api/tickets/pay, le serveur débite/crédite.
+// À passer à true UNIQUEMENT après avoir déployé la route /api/tickets/pay sur Vercel.
+const SERVER_MONEY=false;
+async function serverTicketSale(paxUid,price,ticketBase,pendingId){
+  const ticketId=doc(collection(db,'tickets')).id;   // identifiant unique : protège contre le double paiement
+  const token=await auth.currentUser.getIdToken();
+  let res;
+  try{
+    res=await fetch(BACKEND_URL+'/api/tickets/pay',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({ticketId,paxUid,price,ticketBase,pendingId})});
+  }catch(e){
+    throw new Error('Connexion perdue pendant le paiement. Vérifiez l\'historique avant de réessayer.');
+  }
+  const data=await res.json().catch(()=>({}));
+  if(res.status===404&&!data.error)return null;      // route absente du serveur → ancien chemin
+  if(!res.ok)throw new Error(data.error||'Paiement refusé par le serveur.');
+  return{payMode:'wallet',...ticketBase,commission:data.commission||0,ts:serverTimestamp(),id:data.id};
+}
 async function commitTicketSale(paxUid,price,ticketBase,{pendingId=null,offline=false}={}){
+  if(SERVER_MONEY&&!offline&&navigator.onLine){
+    const t=await serverTicketSale(paxUid,price,ticketBase,pendingId);
+    if(t)return t;
+    console.warn('[étape 1] /api/tickets/pay introuvable → ancien chemin (client)');
+  }
   const adminUid=await getAdminUid();
   const commission=(adminUid&&adminUid!==S.uid)?calcCommission(price):0;
   const tkRef=doc(collection(db,'tickets'));
@@ -5237,7 +5315,7 @@ async function commitTicketSale(paxUid,price,ticketBase,{pendingId=null,offline=
 // Le receveur appuie sur « Encaisser ». On enregistre un ticket (payMode:'especes'),
 // on incrémente seulement les compteurs du jour du receveur (today, count) et PAS son solde
 // TataPay, puisque l'argent est physiquement dans sa poche. Marche aussi hors-ligne.
-// commissionDue = commission que le receveur devra (0 tant que COMMISSION_RATE vaut 0) (non créditée à l'admin ici).
+// commissionDue = commission que le receveur devra (calculée avec COMMISSION_RATE) (non créditée à l'admin ici).
 async function commitCashSale(ticketBase){
   const tkRef=doc(collection(db,'tickets'));
   const ticket={...ticketBase,payMode:'especes',commission:0,commissionDue:calcCommission(ticketBase.price),ts:serverTimestamp()};
@@ -5497,9 +5575,9 @@ function _tripUpdateDest(){
     const pct=tripD0>0.05?Math.max(0,Math.min(100,Math.round((1-km/tripD0)*100))):0;
     const bar='<div style="height:8px;border-radius:6px;background:#ffffff40;margin-top:8px;overflow:hidden;"><div style="height:100%;width:'+pct+'%;background:#fff;transition:width .6s;"></div></div>';
     if(tripMe)tripMe.setTooltipContent('📍 Vous · '+d);
-    if(km<=ARR.AT_KM){el.style.background='#16a34a';el.style.color='#fff';el.innerHTML='🏁 Vous êtes arrivé à '+_escH(to)+' !<div style="font-size:12px;font-weight:700;margin-top:4px;">Vous pouvez descendre</div>'+bar;
+    if(km<=arrAt(tripDest)){el.style.background='#16a34a';el.style.color='#fff';el.innerHTML='🏁 Vous êtes arrivé à '+_escH(to)+' !<div style="font-size:12px;font-weight:700;margin-top:4px;">Vous pouvez descendre</div>'+bar;
       if(!tripArrBuzz){tripArrBuzz=true;try{if(navigator.vibrate)navigator.vibrate([400,150,400,150,400]);}catch(e){}}}
-    else if(km<=ARR.NEAR_KM){el.style.background='#f59e0b';el.style.color='#1a1a1a';el.innerHTML='🔔 Vous approchez de '+_escH(to)+' · encore '+d+bar;}
+    else if(km<=arrNear(tripDest)){el.style.background='#f59e0b';el.style.color='#1a1a1a';el.innerHTML='🔔 Vous approchez de '+_escH(to)+' · encore '+d+bar;}
     else{el.style.background='#1e3a8a';el.style.color='#fff';el.innerHTML='📏 Il vous reste '+d+' avant '+_escH(to)+bar;}
   }catch(e){}
 }
@@ -5766,70 +5844,55 @@ window.closeTicket=()=>document.getElementById('ticketOverlay').style.display='n
 window.openLostGoods=async()=>{
   const t=window._lostTicket;if(!t)return;
   const body=document.getElementById('lostBody');
-  openModal('modalLost');
-  if(LOST_GOODS_FEE<=0)return showLostInfo(t);
-  body.innerHTML='<div style="text-align:center;color:#888;padding:28px 0;font-size:13px;">Chargement…</div>';
-  const key=String(t.sn||t.ref||'').replace(/[^A-Za-z0-9_-]/g,'');
-  let paid=false;
-  try{if(key){const d=await getDoc(doc(db,'users',S.uid,'lost_goods',key));paid=d.exists();}}catch(e){console.warn('[marchandise perdue]',e);}
-  if(paid)return showLostInfo(t);
-  const bal=S.profile?.balance||0;
-  body.innerHTML=
-    `<div style="background:#f59e0b15;border:1px solid #f59e0b44;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#fcd34d;line-height:1.6;">Vous avez perdu une marchandise pendant ce trajet ? Ce service est payant : il vous donne l'immatriculation du bus et le prénom du receveur.</div>`+
-    `<div style="background:#ffffff08;border:1px solid #ffffff12;border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;"><div style="font-size:12px;color:#aaa;">Prix du service</div><div style="font-weight:900;font-size:20px;">${fmt(LOST_GOODS_FEE)} FCFA</div></div>`+
-    `<div style="font-size:11px;color:#888;margin:0 2px 14px;">Votre solde : ${fmt(bal)} FCFA · payé une seule fois pour ce ticket</div>`+
-    (bal<LOST_GOODS_FEE?`<div style="font-size:12px;color:#ff8888;margin-bottom:12px;">Solde insuffisant : rechargez votre portefeuille.</div>`:'')+
-    `<button class="btn btn-primary btn-full" ${bal<LOST_GOODS_FEE?'disabled style="opacity:.5;"':''} onclick="payLostGoods()">Payer ${fmt(LOST_GOODS_FEE)} FCFA et voir</button>`;
-};
-const LOST_GOODS_FEE=0; // prix du service « marchandise perdue » (FCFA) : 0 = gratuit ; si > 0, le client paie une fois par ticket et le receveur est crédité
-async function findLostReceiver(t){
-  let rUid=t.busUid||'';
-  if(!rUid&&t.busId){const w=await getDoc(doc(db,'wallets',String(t.busId)));if(w.exists())rUid=w.data().uid||'';}
-  if(!rUid&&t.vehicle){const q=await getDocs(query(collection(db,'users'),where('role','==','receiver'),where('vehicle','==',String(t.vehicle)),limit(1)));if(!q.empty)rUid=q.docs[0].id;}
-  return rUid;
-}
-window.payLostGoods=async()=>{
-  const t=window._lostTicket;if(!t)return;
-  const key=String(t.sn||t.ref||'').replace(/[^A-Za-z0-9_-]/g,'');
-  if(!key){notify('⚠️','Ticket','Ce ticket ne peut pas être utilisé pour ce service.');return;}
-  loader('Paiement…');
-  try{
-    const rUid=await findLostReceiver(t);
-    if(!rUid||rUid===S.uid){loader('',false);notify('⚠️','Receveur','Receveur introuvable pour ce ticket.');return;}
-    const me=doc(db,'users',S.uid),rc=doc(db,'users',rUid),mark=doc(db,'users',S.uid,'lost_goods',key);
-    const ref='LG-'+Date.now().toString(36).toUpperCase();
-    await runTransaction(db,async tx=>{
-      const [m,k]=await Promise.all([tx.get(me),tx.get(mark)]);
-      if(k.exists())return;
-      if((m.data().balance||0)<LOST_GOODS_FEE)throw new Error('Solde insuffisant');
-      tx.update(me,{balance:increment(-LOST_GOODS_FEE)});
-      tx.update(rc,{balance:increment(LOST_GOODS_FEE)});
-      tx.set(doc(db,'users',S.uid,'history',ref),{type:'lost_goods',label:'Marchandise perdue — '+String(t.vehicle||''),amount:-LOST_GOODS_FEE,ref,ts:serverTimestamp()});
-      tx.set(doc(db,'users',rUid,'history',ref),{type:'collect',label:'Service marchandise perdue — '+String(t.vehicle||''),amount:LOST_GOODS_FEE,ref,ts:serverTimestamp()});
-      tx.set(mark,{ticket:key,receiverUid:rUid,fee:LOST_GOODS_FEE,ts:serverTimestamp()});
-    });
-    loader('',false);
-    showLostInfo(t);
-  }catch(e){loader('',false);notify('❌','Paiement',e.message||'Paiement refusé.');}
-};
-async function showLostInfo(t){
-  const body=document.getElementById('lostBody');
   const plate=String(t.vehicle||'').trim();
   body.innerHTML='<div style="text-align:center;color:#888;padding:28px 0;font-size:13px;">Recherche du receveur…</div>';
+  openModal('modalLost');
   let first='';
   const firstWord=n=>String(n||'').trim().split(/\s+/)[0]||'';
   try{
-    const rUid=await findLostReceiver(t);
+    let rUid=t.busUid||'';
+    if(!rUid&&t.busId){const w=await getDoc(doc(db,'wallets',String(t.busId)));if(w.exists())rUid=w.data().uid||'';}
     if(rUid){const u=await getDoc(doc(db,'users',rUid));if(u.exists())first=firstWord(u.data().name);}
+    if(!first&&plate){const q=await getDocs(query(collection(db,'users'),where('role','==','receiver'),where('vehicle','==',plate),limit(1)));if(!q.empty)first=firstWord(q.docs[0].data().name);}
   }catch(e){console.warn('[marchandise perdue]',e);}
   const row=(label,val,big)=>`<div style="background:#ffffff08;border:1px solid #ffffff12;border-radius:14px;padding:14px 16px;margin-bottom:10px;"><div style="font-size:10px;font-weight:800;color:#888;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">${label}</div><div style="font-weight:900;font-size:${big?'26px':'20px'};letter-spacing:${big?'2px':'0'};">${val}</div></div>`;
   body.innerHTML=
-    `<div style="background:#009A4415;border:1px solid #009A4455;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#7ee2a8;line-height:1.6;">Voici le bus et le receveur à contacter pour retrouver votre marchandise.</div>`+
+    `<div style="background:#f59e0b15;border:1px solid #f59e0b44;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#fcd34d;line-height:1.6;">Vous avez perdu une marchandise pendant ce trajet ? Voici le bus et le receveur à contacter.</div>`+
     row('Immatriculation du bus',_escH(plate||'—'),true)+
     row('Receveur',first?_escH(first):'<span style="color:#888;font-size:14px;font-weight:700;">Non disponible pour le moment</span>',false)+
     `<div style="font-size:11px;color:#888;line-height:1.6;margin:6px 2px 14px;">Trajet : ${_escH(t.from||'—')} → ${_escH(t.to||'—')} · ${_escH(t.date||'')} ${_escH(t.time||'')}</div>`+
     `<button class="btn btn-primary btn-full" onclick="closeModal('modalLost')">✓ Fermer</button>`;
-}
+};
+
+// ── MARCHANDISE PERDUE, SANS TICKET ET SANS PAIEMENT : on saisit l'immatriculation du bus ──
+window.openLostSearch=()=>{
+  const body=document.getElementById('lostBody');
+  body.innerHTML=
+    `<div style="background:#f59e0b15;border:1px solid #f59e0b44;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#fcd34d;line-height:1.6;">Vous avez perdu une marchandise dans un bus ? C'est gratuit : entrez l'immatriculation du bus pour voir quel receveur contacter.</div>`+
+    `<div class="input-wrap"><label class="input-label">Immatriculation du bus *</label><input class="input-field" id="lostPlateInput" placeholder="ex: DK-1234-A" autocapitalize="characters" style="text-transform:uppercase;" onkeydown="if(event.key==='Enter')lostSearchGo()"/></div>`+
+    `<button class="btn btn-primary btn-full" onclick="lostSearchGo()">🔎 Rechercher</button>`+
+    `<div id="lostSearchResult" style="margin-top:16px;"></div>`;
+  openModal('modalLost');
+  setTimeout(()=>document.getElementById('lostPlateInput')?.focus(),300);
+};
+window.lostSearchGo=async()=>{
+  const out=document.getElementById('lostSearchResult');if(!out)return;
+  const plate=(document.getElementById('lostPlateInput')?.value||'').trim().toUpperCase();
+  if(!plate){notify('⚠️','Immatriculation',"Entrez l'immatriculation du bus.");return;}
+  out.innerHTML='<div style="text-align:center;color:#888;padding:18px 0;font-size:13px;">Recherche en cours…</div>';
+  const firstWord=n=>String(n||'').trim().split(/\s+/)[0]||'';
+  let first='',found=false;
+  try{
+    const variants=[...new Set([plate,plate.replace(/[\s-]/g,'')])];
+    for(const v of variants){
+      const q=await getDocs(query(collection(db,'users'),where('role','==','receiver'),where('vehicle','==',v),limit(1)));
+      if(!q.empty){found=true;first=firstWord(q.docs[0].data().name);break;}
+    }
+  }catch(e){console.warn('[marchandise perdue/recherche]',e);out.innerHTML='<div style="color:#DF0024;font-size:13px;text-align:center;padding:12px;">Recherche impossible pour le moment. Réessayez.</div>';return;}
+  if(!found){out.innerHTML='<div style="background:#DF002415;border:1px solid #DF002444;border-radius:12px;padding:12px 14px;font-size:13px;color:#ff8888;line-height:1.6;">Aucun bus enregistré avec cette immatriculation. Vérifiez-la et réessayez.</div>';return;}
+  const row=(label,val,big)=>`<div style="background:#ffffff08;border:1px solid #ffffff12;border-radius:14px;padding:14px 16px;margin-bottom:10px;"><div style="font-size:10px;font-weight:800;color:#888;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">${label}</div><div style="font-weight:900;font-size:${big?'26px':'20px'};letter-spacing:${big?'2px':'0'};">${val}</div></div>`;
+  out.innerHTML=row('Immatriculation du bus',_escH(plate),true)+row('Receveur',first?_escH(first):'<span style="color:#888;font-size:14px;font-weight:700;">Non disponible pour le moment</span>',false);
+};
 
 // Rafraîchir affichage quand la connexion revient
 window.addEventListener('online',()=>{if(S.role==='passenger')loadPassTickets();});
