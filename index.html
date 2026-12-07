@@ -1055,7 +1055,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         <button class="btn btn-primary btn-full" onclick="rgGoStep2()">Continuer →</button>
       </div>
       <div id="rgStep2" style="display:none;">
-        <div style="background:#ffffff08;border-radius:18px;padding:24px;text-align:center;margin-bottom:18px;"><div style="font-size:13px;color:#888;margin-bottom:6px;">Montant à recharger</div><div style="font-weight:900;font-size:32px;color:var(--y);" id="rgAmtBig">— FCFA</div></div>
+        <div style="background:#ffffff08;border-radius:18px;padding:24px;text-align:center;margin-bottom:18px;"><div style="font-size:13px;color:#888;margin-bottom:6px;">Montant à recharger</div><div style="font-weight:900;font-size:32px;color:var(--y);" id="rgAmtBig">— FCFA</div><div id="rgCommNote" style="font-size:12px;color:#aaa;margin-top:10px;line-height:1.6;"></div></div>
         <button class="btn btn-full" onclick="rgPayWithPaytech()" style="background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;font-weight:900;font-size:15px;padding:16px;">💳 Payer avec PayTech</button>
         <button onclick="resetRecharge()" style="width:100%;background:none;border:none;color:#888;margin-top:10px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">← Retour</button>
       </div>
@@ -4511,7 +4511,7 @@ window.doWithdraw=async()=>{
 window.openRecharge=()=>{resetRecharge();openModal('modalRecharge');};
 function resetRecharge(){['rgStep1','rgStep2','rgStep3','rgStep4'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.style.display=i===0?'block':'none';});const amt=document.getElementById('rechargeAmt');if(amt)amt.value='';document.querySelectorAll('#modalRecharge .quick-btn').forEach(b=>b.classList.remove('sel'));if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}}
 window.selQuickAmt=(v,btn)=>{document.getElementById('rechargeAmt').value=v;document.querySelectorAll('#modalRecharge .quick-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');};
-window.rgGoStep2=()=>{const v=parseInt(document.getElementById('rechargeAmt').value);if(!v||v<100){notify('⚠️','Montant','Min 100 FCFA.');return;}S.rgAmt=v;document.getElementById('rgAmtBig').textContent=fmt(v)+' FCFA';document.getElementById('rgStep1').style.display='none';document.getElementById('rgStep2').style.display='block';};
+window.rgGoStep2=()=>{const v=parseInt(document.getElementById('rechargeAmt').value);if(!v||v<100){notify('⚠️','Montant','Min 100 FCFA.');return;}S.rgAmt=v;document.getElementById('rgAmtBig').textContent=fmt(v)+' FCFA';{const cm=calcRechargeCommission(v);document.getElementById('rgCommNote').textContent='Commission de '+RECHARGE_PCT+' % : '+fmt(cm)+' FCFA · vous recevez '+fmt(v-cm)+' FCFA';}document.getElementById('rgStep1').style.display='none';document.getElementById('rgStep2').style.display='block';};
 window.rgCancelWait=()=>{if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('ℹ️','En attente','Si le paiement se termine, votre solde sera mis à jour automatiquement.');};
 window.rgPayWithPaytech=async()=>{
   const amt=S.rgAmt;if(!amt)return;
@@ -4527,13 +4527,22 @@ async function rgAttemptInit(amt,attempt){
     if(SIMULATION){
       const start=S.profile?.balance||0;
       const ref='SIM-'+Date.now().toString(36).toUpperCase();
+      let net=amt;
       try{
+        const adminUid=await getAdminUid();
+        const comm=(adminUid&&adminUid!==S.uid)?calcRechargeCommission(amt):0;
+        net=amt-comm;
         await runTransaction(db,async tx=>{
-          tx.update(doc(db,'users',S.uid),{balance:increment(amt)});
-          tx.set(doc(db,'users',S.uid,'history',ref),{type:'recharge',label:'Recharge simulée',amount:amt,ref,simulated:true,ts:serverTimestamp()});
+          tx.update(doc(db,'users',S.uid),{balance:increment(net)});
+          tx.set(doc(db,'users',S.uid,'history',ref),{type:'recharge',label:'Recharge simulée'+(comm?' (commission '+RECHARGE_PCT+' % : '+comm+' FCFA)':''),amount:net,ref,simulated:true,ts:serverTimestamp()});
+          if(comm){
+            tx.update(doc(db,'users',adminUid),{balance:increment(comm)});
+            tx.set(doc(db,'users',adminUid,'history',ref+'-C'),{type:'commission',label:'Commission recharge '+RECHARGE_PCT+' % — '+ref,amount:comm,ref,ts:serverTimestamp()});
+            tx.set(doc(db,'commissions',ref),{ref,amount:amt,commission:comm,receiverAmt:net,rate:RECHARGE_COMMISSION_RATE,passengerUid:S.uid,source:'recharge',ts:serverTimestamp()});
+          }
         });
       }catch(e){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Simulation',String(e.message||'Recharge simulée refusée.').slice(0,160));return;}
-      rgProceedAfterInit({simulated:true,startBalance:start},amt);return;
+      rgProceedAfterInit({simulated:true,startBalance:start,credit:net},amt);return;
     }
     const token=await auth.currentUser.getIdToken();
     const res=await fetch(BACKEND_URL+'/api/payment/init',{
@@ -4572,17 +4581,18 @@ function rgProceedAfterInit(data,amt){
 
     // Attente : le webhook backend crédite le solde via Firestore -> on écoute en temps réel.
     const startBalance=data.startBalance!=null?data.startBalance:(S.profile?.balance||0);
+    const credit=data.credit!=null?data.credit:amt;
     if(S.rgUnsub)S.rgUnsub();
     S.rgUnsub=onSnapshot(doc(db,'users',S.uid),snap=>{
       if(!snap.exists())return;
       const b=snap.data().balance||0;
-      if(b>=startBalance+amt){
+      if(b>=startBalance+credit){
         if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}
         if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}
         document.getElementById('rgStep3').style.display='none';
         document.getElementById('rgStep4').style.display='block';
-        document.getElementById('rgSuccessDesc').textContent='+'+fmt(amt)+' FCFA ajoutés';
-        notify('✅','Recharge réussie','+'+fmt(amt)+' FCFA');
+        document.getElementById('rgSuccessDesc').textContent='+'+fmt(credit)+' FCFA ajoutés';
+        notify('✅','Recharge réussie','+'+fmt(credit)+' FCFA');
       }
     });
     // Après 6 minutes sans confirmation, on arrête d'attendre activement (le solde se mettra
@@ -4642,17 +4652,25 @@ window.doRecvCharge=async()=>{
     // Transaction : débit receveur + crédit passager + trace dans /recharges,
     // tout ou rien — même principe que le transfert et le ticket.
     const rcRef=doc(collection(db,'recharges'));
+    const adminUid=await getAdminUid();
+    const comm=(adminUid&&adminUid!==S.uid&&adminUid!==paxUid)?calcRechargeCommission(amt):0;
+    const net=amt-comm;
     await runTransaction(db,async(tx)=>{
       const meSnap=await tx.get(doc(db,'users',S.uid));
       const me=meSnap.data();
       if((me.balance||0)<amt)throw new Error('Solde insuffisant.');
       tx.update(doc(db,'users',S.uid),{balance:increment(-amt),opCol:'recharges',opId:rcRef.id});
-      tx.update(doc(db,'users',paxUid),{balance:increment(amt),opCol:'recharges',opId:rcRef.id});
-      tx.set(rcRef,{fromUid:S.uid,toUid:paxUid,amount:amt,ts:serverTimestamp()});
+      tx.update(doc(db,'users',paxUid),{balance:increment(net),opCol:'recharges',opId:rcRef.id});
+      tx.set(rcRef,{fromUid:S.uid,toUid:paxUid,amount:amt,commission:comm,net,ts:serverTimestamp()});
+      if(comm){
+        tx.update(doc(db,'users',adminUid),{balance:increment(comm)});
+        tx.set(doc(db,'users',adminUid,'history',rcRef.id+'-C'),{type:'commission',label:'Commission recharge '+RECHARGE_PCT+' % — '+rcRef.id,amount:comm,ref:rcRef.id,ts:serverTimestamp()});
+        tx.set(doc(db,'commissions',rcRef.id),{ref:rcRef.id,amount:amt,commission:comm,receiverAmt:net,rate:RECHARGE_COMMISSION_RATE,receiverUid:S.uid,passengerUid:paxUid,source:'recharge-receveur',ts:serverTimestamp()});
+      }
       tx.set(doc(collection(db,'users',S.uid,'history')),{type:'recharge_given',label:'Recharge → '+pax.name,amount:-amt,ts:serverTimestamp()});
-      tx.set(doc(collection(db,'users',paxUid,'history')),{type:'recharge',label:'Recharge par '+S.profile.name,amount:amt,ts:serverTimestamp()});
+      tx.set(doc(collection(db,'users',paxUid,'history')),{type:'recharge',label:'Recharge par '+S.profile.name+(comm?' (commission '+RECHARGE_PCT+' % : '+comm+' FCFA)':''),amount:net,ts:serverTimestamp()});
     });
-    loader('',false);closeModal('modalRecvCharge');notify('✅','Recharge effectuée',pax.name+' +'+fmt(amt)+' FCFA');refreshRecvStats();
+    loader('',false);closeModal('modalRecvCharge');notify('✅','Recharge effectuée',pax.name+' +'+fmt(net)+' FCFA'+(comm?' (commission '+fmt(comm)+' FCFA)':''));refreshRecvStats();
   }catch(e){loader('',false);notify('❌','Erreur',e.message);}
 };
 window.openAddTrajet=()=>{['trajetFrom','trajetTo','trajetSection','trajetPrice'].forEach(id=>document.getElementById(id).value='');openModal('modalAddTrajet');};
@@ -5154,6 +5172,10 @@ window.showScanPanel=async(walletId,qrBal,qrTs,qrUid)=>{
 // 0 = désactivée (phase de lancement). Pour la réactiver : 0.02 = 2 %, 0.01 = 1 %…
 const COMMISSION_RATE=0;
 const calcCommission=(price)=>Math.round(price*COMMISSION_RATE);
+// Commission TataPay sur chaque rechargement de portefeuille du client (3 %), prélevée sur le montant rechargé et créditée au compte admin.
+const RECHARGE_COMMISSION_RATE=0.03;
+const calcRechargeCommission=(amt)=>Math.round(amt*RECHARGE_COMMISSION_RATE);
+const RECHARGE_PCT=Math.round(RECHARGE_COMMISSION_RATE*1000)/10;
 let _adminUid=null;
 async function getAdminUid(){
   if(_adminUid)return _adminUid;
