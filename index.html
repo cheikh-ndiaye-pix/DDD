@@ -1323,10 +1323,9 @@ import{getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll,deleteObj
 
 const FC={apiKey:"AIzaSyCQVZDi7Gu57zQSseH97vzDU7oAwudnW5k",authDomain:"ddd-d7696.firebaseapp.com",projectId:"ddd-d7696",storageBucket:"ddd-d7696.firebasestorage.app",messagingSenderId:"133580601969",appId:"1:133580601969:web:0721fbcc8ee935340739d0",measurementId:"G-KGYNRC2G53"};
 const BACKEND_URL=location.origin; // ce déploiement a son propre dossier /api
-const WAVE_RECHARGE=false; // true = la recharge passe par Wave Checkout (serveur : /api/wave/recharge/init) ; false = ancien chemin PayTech
 const SIMULATION=true; // true = recharges et retraits simulés (aucun vrai argent) ; mettre false pour le mode réel
 const WITHDRAW_URL=SIMULATION?'/api/simulate?op=withdraw':'/api/withdraw';
-document.addEventListener('DOMContentLoaded',()=>{if(WAVE_RECHARGE&&!SIMULATION){const pb=document.querySelector('#rgStep2 button[onclick="rgPayWithPaytech()"]');if(pb)pb.textContent='🌊 Payer avec Wave';}const b=document.getElementById('simBadge');if(b)b.style.display=SIMULATION?'block':'none';});
+document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('simBadge');if(b)b.style.display=SIMULATION?'block':'none';});
 const fbApp=initializeApp(FC);
 const auth=getAuth(fbApp);
 const db=getFirestore(fbApp);
@@ -4557,13 +4556,6 @@ async function rgAttemptInit(amt,attempt){
       if(!r.ok){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Simulation',String(d?.error||'Recharge simulée refusée.').slice(0,160));return;}
       rgProceedAfterInit({simulated:true,startBalance:start},amt);return;
     }
-    if(WAVE_RECHARGE){
-      const wtk=await auth.currentUser.getIdToken();
-      const wr=await fetch(BACKEND_URL+'/api/wave/recharge/init',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+wtk},body:JSON.stringify({amount:amt})});
-      const wd=await wr.json().catch(()=>({}));
-      if(!wr.ok||!wd.wave_launch_url){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Recharge Wave (HTTP '+wr.status+')',String(wd?.error||'Le serveur a refusé la demande.').slice(0,160));return;}
-      rgProceedAfterInit({wave_launch_url:wd.wave_launch_url},amt);return;
-    }
     const token=await auth.currentUser.getIdToken();
     const res=await fetch(BACKEND_URL+'/api/payment/init',{
       method:'POST',
@@ -4593,15 +4585,10 @@ function rgProceedAfterInit(data,amt){
     document.getElementById('rgWaitTitle').textContent='Ouverture du paiement…';
     if(data.simulated){document.getElementById('rgWaitTitle').textContent='Paiement simulé…';document.getElementById('rgWaitSub').textContent='Simulation : aucun vrai argent n\'est débité.';}
     else{
-    if(data.wave_launch_url){
-      document.getElementById('rgWaitSub').textContent="Wave va s'ouvrir. Validez le paiement dans Wave, puis revenez ici : votre solde se mettra à jour automatiquement.";
-      window.location.assign(data.wave_launch_url); // Wave doit s'ouvrir directement dans le navigateur (pas dans une fenêtre intégrée)
-    }else{
     document.getElementById('rgWaitSub').textContent="Une fenêtre PayTech s'est ouverte. Choisissez votre opérateur et terminez le paiement là-bas — cette page se mettra à jour automatiquement.";
     const payUrl=data.payment_url||data.redirect_url;
     const win=window.open(payUrl,'_blank');
     if(!win){notify('⚠️','Popup bloquée',"Autorisez les popups pour ce site, puis réessayez.");}
-    }
     }
 
     // Attente : le webhook backend crédite le solde via Firestore -> on écoute en temps réel.
