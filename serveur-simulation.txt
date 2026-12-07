@@ -1,0 +1,49 @@
+=== MODIFICATION 1 : dans index.js, remplacer la ligne VERCEL_PREVIEW_REGEX par celle-ci ===
+
+const VERCEL_PREVIEW_REGEX = /^https:\/\/(tatapay-frontend|ddd)(-[a-z0-9-]+)?\.vercel\.app$/;
+
+
+=== MODIFICATION 2 : dans index.js, coller ce bloc juste au-dessus de la ligne "// ── VERCEL : on exporte l'app" ===
+
+// ── MODE SIMULATION : recharges et retraits FICTIFS (aucun vrai argent) ──
+const SIMULATION_ENABLED = clean(process.env.SIMULATION_ENABLED).toLowerCase() === 'true';
+
+app.post('/api/simulate', verifyToken, limiter, async (req, res) => {
+  if (!SIMULATION_ENABLED) return res.status(503).json({ error: 'Mode simulation désactivé sur le serveur' });
+  const op  = req.query.op;
+  const amt = validateAmount(req.body.amount);
+  if (!amt) return res.status(400).json({ error: 'Montant invalide (min 100, max 500 000 FCFA)' });
+
+  const userRef = db.collection('users').doc(req.uid);
+  const ref = 'SIM-' + Date.now() + '-' + crypto.randomBytes(3).toString('hex');
+  const ts  = admin.firestore.FieldValue.serverTimestamp();
+  const inc = admin.firestore.FieldValue.increment;
+
+  try {
+    if (op === 'recharge' || op === 'withdraw') {
+      await db.runTransaction(async (t) => {
+        const snap = await t.get(userRef);
+        if (!snap.exists) throw Object.assign(new Error('Utilisateur introuvable'), { http: 404 });
+        if (op === 'withdraw' && (snap.data().balance || 0) < amt) {
+          throw Object.assign(new Error('Solde insuffisant'), { http: 400 });
+        }
+        const delta = op === 'recharge' ? amt : -amt;
+        t.update(userRef, { balance: inc(delta) });
+        t.set(userRef.collection('history').doc(ref), {
+          type: op, label: op === 'recharge' ? 'Recharge simulée' : 'Retrait simulé',
+          amount: delta, ref, simulated: true, ts
+        });
+      });
+      return res.json({ success: true, simulated: true, ref });
+    }
+    return res.status(400).json({ error: 'Opération inconnue' });
+  } catch (e) {
+    return res.status(e.http || 500).json({ error: e.message });
+  }
+});
+
+
+=== DANS VERCEL ===
+
+Settings > Environment Variables : ajouter SIMULATION_ENABLED = true, puis redéployer.
+Après la présentation, remettre SIMULATION_ENABLED à false.
