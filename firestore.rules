@@ -1,6 +1,13 @@
 rules_version = '2';
-// RÈGLES DE DÉMONSTRATION : tout utilisateur connecté peut lire/écrire les données de l'application,
-// seul l'admin peut modifier les voix. À durcir avant une vraie mise en production (soldes, versements).
+// ══════════════════════════════════════════════════════════════════════
+// ÉTAPE 1 : à déployer MAINTENANT. Ne casse rien dans l'application actuelle.
+//   - commissions : lecture admin seulement, plus aucune écriture depuis un téléphone
+//     (les tickets sont à 0 %, et les commissions de recharge sont écrites par le serveur)
+//   - wave_recharges, ledger : aucune règle = refusé aux clients (le serveur y accède quand même)
+//
+// L'ÉTAPE 2 est en bas, en commentaire. Ne la décommente qu'une fois TOUS les
+// mouvements d'argent passés par le serveur (voir la liste dans le message).
+// ══════════════════════════════════════════════════════════════════════
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -10,7 +17,6 @@ service cloud.firestore {
         && request.auth.token.email.lower() == 'papadioup11@gmail.com';
     }
 
-    // Voix de l'assistant : lecture pour tous les connectés, écriture admin seulement
     match /aiVoices/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();
@@ -24,7 +30,6 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Données de l'application (users contient aussi history, destinations, tickets, versements)
     match /users/{uid}/{document=**} { allow read, write: if signedIn(); }
     match /users/{uid} { allow read, write: if signedIn(); }
     match /{path=**}/destinations/{id} { allow read: if signedIn(); }
@@ -37,9 +42,52 @@ service cloud.firestore {
     match /bus_locations/{id}        { allow read, write: if signedIn(); }
     match /bus_traces/{id}           { allow read, write: if signedIn(); }
     match /shipments/{id}            { allow read, write: if signedIn(); }
-    match /commissions/{id}          { allow read, write: if signedIn(); }
     match /recharges/{id}            { allow read, write: if signedIn(); }
     match /transfers/{id}            { allow read, write: if signedIn(); }
     match /withdrawal_requests/{id}  { allow read, write: if signedIn(); }
+
+    // ÉTAPE 1 : commissions verrouillées
+    match /commissions/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
   }
 }
+
+// ══════════════════════════════════════════════════════════════════════
+// ÉTAPE 2 : À NE DÉPLOYER QU'APRÈS migration de tout l'argent vers le serveur.
+// Remplace le bloc « users » et les collections d'argent ci-dessus par :
+//
+//   // Champs que seul le serveur ou l'admin peut modifier
+//   function touchesProtected() {
+//     return request.resource.data.diff(resource.data).affectedKeys()
+//       .hasAny(['balance','role','status','walletId','email']);
+//   }
+//
+//   match /users/{uid} {
+//     allow read: if signedIn();
+//     // Création : le client ne choisit ni son rôle privilégié ni un solde au-delà du bonus
+//     allow create: if signedIn() && request.auth.uid == uid
+//       && request.resource.data.balance in [0, 5000]
+//       && request.resource.data.role in ['passenger','receiver','owner','directeur'];
+//     allow update: if isAdmin()
+//       || (signedIn() && request.auth.uid == uid && !touchesProtected());
+//     allow delete: if isAdmin();
+//
+//     // Historique et tickets : lecture oui, écriture réservée au serveur
+//     match /history/{id}  { allow read: if signedIn(); allow write: if false; }
+//     match /tickets/{id}  { allow read: if signedIn(); allow write: if false; }
+//     match /destinations/{id} { allow read: if signedIn(); allow write: if signedIn() && request.auth.uid == uid; }
+//   }
+//
+//   match /tickets/{id}              { allow read: if signedIn(); allow write: if false; }
+//   match /recharges/{id}            { allow read: if signedIn(); allow write: if false; }
+//   match /transfers/{id}            { allow read: if signedIn(); allow write: if false; }
+//   match /versements/{id}           { allow read: if signedIn(); allow write: if false; }
+//   match /withdrawal_requests/{id}  { allow read: if signedIn(); allow write: if false; }
+//   match /pending/{id} {
+//     allow read: if signedIn();
+//     allow create: if signedIn() && request.resource.data.passengerUid == request.auth.uid;
+//     allow delete: if signedIn();
+//   }
+// ══════════════════════════════════════════════════════════════════════
