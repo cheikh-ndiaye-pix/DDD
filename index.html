@@ -1327,7 +1327,7 @@ import{getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll,deleteObj
 
 const FC={apiKey:"AIzaSyCQVZDi7Gu57zQSseH97vzDU7oAwudnW5k",authDomain:"ddd-d7696.firebaseapp.com",projectId:"ddd-d7696",storageBucket:"ddd-d7696.firebasestorage.app",messagingSenderId:"133580601969",appId:"1:133580601969:web:0721fbcc8ee935340739d0",measurementId:"G-KGYNRC2G53"};
 const BACKEND_URL=location.origin; // ce déploiement a son propre dossier /api
-const SIMULATION=true; // true = recharges et retraits simulés (aucun vrai argent) ; mettre false pour le mode réel
+const SIMULATION=false; // true = recharges et retraits simulés (aucun vrai argent) ; false = mode réel
 const WITHDRAW_URL=SIMULATION?'/api/simulate?op=withdraw':'/api/withdraw';
 document.addEventListener('DOMContentLoaded',()=>{try{const w=new URLSearchParams(location.search).get('wave');if(w){history.replaceState(null,'',location.pathname);setTimeout(()=>{if(w==='success')notify('✅','Paiement Wave','Paiement reçu. Votre solde sera mis à jour dans quelques secondes.');else notify('❌','Paiement Wave','Le paiement a été annulé ou a échoué.');},1200);}}catch(e){}});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('simBadge');if(b)b.style.display=SIMULATION?'block':'none';});
