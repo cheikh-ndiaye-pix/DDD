@@ -595,6 +595,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
           <button onclick="openRecvCharge()" style="background:linear-gradient(135deg,#1a56db,#0d3a8c);border:none;border-radius:16px;padding:16px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;font-weight:900;font-size:12px;font-family:'Space Grotesk',sans-serif;"><div style="font-size:28px;">💳</div>Recharger Wallet</button>
         </div>
         <button onclick="openCashSale()" style="width:100%;background:linear-gradient(135deg,#FDEF42,#E6BC00);border:none;border-radius:16px;padding:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:#06120a;font-weight:900;font-size:14px;font-family:'Space Grotesk',sans-serif;margin-bottom:16px;"><span style="font-size:24px;">💵</span> Vente espèces</button>
+        <button onclick="openMobileSale()" style="width:100%;background:linear-gradient(135deg,#1DA1F2,#FF6B00);border:none;border-radius:16px;padding:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-weight:900;font-size:14px;font-family:'Space Grotesk',sans-serif;margin-bottom:16px;"><span style="font-size:24px;">📲</span> Wave / Orange Money (QR du bus)</button>
         <div id="recvCashToday" style="background:#FDEF4210;border:1px solid #FDEF4233;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#FDEF42;font-weight:700;display:none;"></div>
         <div style="background:#ffffff08;border:1px solid #FF6B0022;border-radius:18px;padding:16px;margin-bottom:16px;">
           <div style="font-weight:800;font-size:14px;margin-bottom:12px;">🚌 QR Marchand officiel</div>
@@ -1061,15 +1062,11 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         <button class="btn btn-primary btn-full" onclick="rgGoStep2()">Continuer →</button>
       </div>
       <div id="rgStep2" style="display:none;">
-        <div style="background:#ffffff08;border-radius:18px;padding:24px;text-align:center;margin-bottom:18px;"><div style="font-size:13px;color:#888;margin-bottom:6px;">Montant à recharger</div><div style="font-weight:900;font-size:32px;color:var(--y);" id="rgAmtBig">— FCFA</div>
-          <div style="margin-top:14px;padding-top:12px;border-top:1px solid #ffffff14;font-size:13px;line-height:1.9;text-align:left;">
-            <div style="display:flex;justify-content:space-between;color:#aaa;"><span>Commission TataPay (2 %)</span><span id="rgFee">—</span></div>
-            <div style="display:flex;justify-content:space-between;font-weight:800;color:var(--g);"><span>Solde crédité</span><span id="rgNet">—</span></div>
-          </div></div>
-        <button class="btn btn-full" onclick="rgPayWithPaytech()" style="background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;font-weight:900;font-size:15px;padding:16px;">💳 Payer avec Wave</button>
+        <div style="background:#ffffff08;border-radius:18px;padding:24px;text-align:center;margin-bottom:18px;"><div style="font-size:13px;color:#888;margin-bottom:6px;">Montant à recharger</div><div style="font-weight:900;font-size:32px;color:var(--y);" id="rgAmtBig">— FCFA</div></div>
+        <button class="btn btn-full" onclick="rgPayWithPaytech()" style="background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;font-weight:900;font-size:15px;padding:16px;">💳 Payer avec PayTech</button>
         <button onclick="resetRecharge()" style="width:100%;background:none;border:none;color:#888;margin-top:10px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">← Retour</button>
       </div>
-      <div id="rgStep3" style="display:none;text-align:center;padding:30px 0;"><div class="spinner" style="margin:0 auto 18px;"></div><div style="font-weight:800;font-size:15px;color:#aaa;margin-bottom:6px;" id="rgWaitTitle">Ouverture du paiement…</div><div style="font-size:12px;color:#666;" id="rgWaitSub">Wave va s'ouvrir. Terminez le paiement dans Wave — cette page se mettra à jour automatiquement.</div><button onclick="rgCancelWait()" style="width:100%;background:none;border:none;color:#888;margin-top:16px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">Annuler l'attente</button></div>
+      <div id="rgStep3" style="display:none;text-align:center;padding:30px 0;"><div class="spinner" style="margin:0 auto 18px;"></div><div style="font-weight:800;font-size:15px;color:#aaa;margin-bottom:6px;" id="rgWaitTitle">Ouverture du paiement…</div><div style="font-size:12px;color:#666;" id="rgWaitSub">Une fenêtre PayTech s'est ouverte. Choisissez votre opérateur et terminez le paiement là-bas — cette page se mettra à jour automatiquement.</div><button onclick="rgCancelWait()" style="width:100%;background:none;border:none;color:#888;margin-top:16px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">Annuler l'attente</button></div>
       <div id="rgStep4" style="display:none;text-align:center;padding:20px 0 10px;"><div style="font-size:64px;margin-bottom:14px;">✅</div><div style="font-weight:900;font-size:20px;color:var(--g);margin-bottom:6px;">Recharge réussie !</div><div style="color:#888;font-size:13px;margin-bottom:6px;" id="rgSuccessDesc">—</div><button class="btn btn-primary btn-full" onclick="closeModal('modalRecharge')">Fermer</button></div>
     </div>
   </div>
@@ -1327,10 +1324,10 @@ import{getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll,deleteObj
 
 const FC={apiKey:"AIzaSyCQVZDi7Gu57zQSseH97vzDU7oAwudnW5k",authDomain:"ddd-d7696.firebaseapp.com",projectId:"ddd-d7696",storageBucket:"ddd-d7696.firebasestorage.app",messagingSenderId:"133580601969",appId:"1:133580601969:web:0721fbcc8ee935340739d0",measurementId:"G-KGYNRC2G53"};
 const BACKEND_URL=location.origin; // ce déploiement a son propre dossier /api
-const SIMULATION=false; // true = recharges et retraits simulés (aucun vrai argent) ; false = mode réel
+const WAVE_RECHARGE=false; // true = la recharge passe par Wave Checkout (serveur : /api/wave/recharge/init) ; false = ancien chemin PayTech
+const SIMULATION=true; // true = recharges et retraits simulés (aucun vrai argent) ; mettre false pour le mode réel
 const WITHDRAW_URL=SIMULATION?'/api/simulate?op=withdraw':'/api/withdraw';
-document.addEventListener('DOMContentLoaded',()=>{try{const w=new URLSearchParams(location.search).get('wave');if(w){history.replaceState(null,'',location.pathname);setTimeout(()=>{if(w==='success')notify('✅','Paiement Wave','Paiement reçu. Votre solde sera mis à jour dans quelques secondes.');else notify('❌','Paiement Wave','Le paiement a été annulé ou a échoué.');},1200);}}catch(e){}});
-document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('simBadge');if(b)b.style.display=SIMULATION?'block':'none';});
+document.addEventListener('DOMContentLoaded',()=>{if(WAVE_RECHARGE&&!SIMULATION){const pb=document.querySelector('#rgStep2 button[onclick="rgPayWithPaytech()"]');if(pb)pb.textContent='🌊 Payer avec Wave';}const b=document.getElementById('simBadge');if(b)b.style.display=SIMULATION?'block':'none';});
 const fbApp=initializeApp(FC);
 const auth=getAuth(fbApp);
 const db=getFirestore(fbApp);
@@ -1499,8 +1496,8 @@ const _EN={
 "Passager · S'inscrire":'Passenger · Sign up','Passager · Se connecter':'Passenger · Log in',"Déjà inscrit ? Choisissez votre rôle puis « Se connecter ».":'Already registered? Choose your role, then “Log in”.',
 'Vous êtes…':'You are…','(changeable à tout moment)':'(can be changed at any time)','En attente':'Pending','Votre demande est en cours de traitement.':'Your request is being processed.',
 'Scanner QR':'Scan QR','Pointez vers le QR Code':'Point at the QR code','Itinéraire de mon trajet':'My trip route',
-'Recharger mon compte':'Top up my account','Continuer →':'Continue →','Montant à recharger':'Amount to top up','Payer avec Wave':'Pay with Wave','Ouverture du paiement…':'Opening payment…',
-"Wave va s'ouvrir. Terminez le paiement dans Wave — cette page se mettra à jour automatiquement.":'Wave will open. Finish the payment in Wave — this page will update automatically.',
+'Recharger mon compte':'Top up my account','Continuer →':'Continue →','Montant à recharger':'Amount to top up','Payer avec PayTech':'Pay with PayTech','Ouverture du paiement…':'Opening payment…',
+"Une fenêtre PayTech s'est ouverte. Choisissez votre opérateur et terminez le paiement là-bas — cette page se mettra à jour automatiquement.":'A PayTech window has opened. Choose your operator and finish the payment there — this page will update automatically.',
 "Annuler l'attente":'Cancel waiting','Recharge réussie !':'Top-up successful!','Recharge réussie':'Top-up successful','Fermer':'Close','Transfert':'Transfer','Montant (FCFA)':'Amount (FCFA)','Envoyer →':'Send →','Montant en FCFA':'Amount in FCFA',
 'Marchandises':'Goods',"Vous avez remis une marchandise au bus ? Indiquez l'immatriculation du bus et le numéro du client : il pourra suivre le bus en direct pour récupérer sa marchandise.":"Did you hand goods to the bus? Enter the bus plate number and the customer's number: they can follow the bus live to collect their goods.",
 'Immatriculation du bus *':'Bus plate number *','Numéro du client (destinataire) *':"Customer's number (recipient) *",'Description (facultatif)':'Description (optional)','Enregistrer la marchandise':'Save the goods','Mes marchandises':'My goods',
@@ -2018,7 +2015,7 @@ function loginUI(){
     refreshRecvStats();loadTrajets();loadRecvTickets();
     attachPendingListener();attachNotifListener();
     recvBusSelection=new Set(p.linkedOwnerUids||[]);
-    unsubRecvBalance=onSnapshot(doc(db,'users',S.uid),snap=>{if(snap.exists()){S.profile.balance=snap.data().balance||0;S.profile.cashDue=snap.data().cashDue||0;S.profile.cashPending=snap.data().cashPending||0;const el=document.getElementById('recvBalance');if(el)el.textContent=fmt(S.profile.balance);renderCashBox();}});
+    unsubRecvBalance=onSnapshot(doc(db,'users',S.uid),snap=>{if(snap.exists()){S.profile.balance=snap.data().balance||0;S.profile.cashDue=snap.data().cashDue||0;S.profile.cashPending=snap.data().cashPending||0;S.profile.tatapayDue=snap.data().tatapayDue||0;S.profile.payNumber=snap.data().payNumber||S.profile.payNumber||'';S.profile.payOp=snap.data().payOp||S.profile.payOp||'';const el=document.getElementById('recvBalance');if(el)el.textContent=fmt(S.profile.balance);renderCashBox();}});
     show('screenReceiver');notify('✅','Connecté',p.name);
     // Le GPS démarre tout seul à l'ouverture (sans toucher le bouton) ; si déjà actif, on ne fait rien
     setTimeout(()=>{try{if(recvGeoWatchId==null&&typeof window.recvToggleGeo==='function')window.recvToggleGeo();}catch(e){console.warn('[auto gps]',e);}},1200);
@@ -4540,7 +4537,7 @@ window.doWithdraw=async()=>{
 window.openRecharge=()=>{resetRecharge();openModal('modalRecharge');};
 function resetRecharge(){['rgStep1','rgStep2','rgStep3','rgStep4'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.style.display=i===0?'block':'none';});const amt=document.getElementById('rechargeAmt');if(amt)amt.value='';document.querySelectorAll('#modalRecharge .quick-btn').forEach(b=>b.classList.remove('sel'));if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}}
 window.selQuickAmt=(v,btn)=>{document.getElementById('rechargeAmt').value=v;document.querySelectorAll('#modalRecharge .quick-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');};
-window.rgGoStep2=()=>{const v=parseInt(document.getElementById('rechargeAmt').value);if(!v||v<100){notify('⚠️','Montant','Min 100 FCFA.');return;}S.rgAmt=v;document.getElementById('rgAmtBig').textContent=fmt(v)+' FCFA';const _fee=calcRechargeFee(v);document.getElementById('rgFee').textContent='− '+fmt(_fee)+' FCFA';document.getElementById('rgNet').textContent=fmt(v-_fee)+' FCFA';document.getElementById('rgStep1').style.display='none';document.getElementById('rgStep2').style.display='block';};
+window.rgGoStep2=()=>{const v=parseInt(document.getElementById('rechargeAmt').value);if(!v||v<100){notify('⚠️','Montant','Min 100 FCFA.');return;}S.rgAmt=v;document.getElementById('rgAmtBig').textContent=fmt(v)+' FCFA';document.getElementById('rgStep1').style.display='none';document.getElementById('rgStep2').style.display='block';};
 window.rgCancelWait=()=>{if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('ℹ️','En attente','Si le paiement se termine, votre solde sera mis à jour automatiquement.');};
 window.rgPayWithPaytech=async()=>{
   const amt=S.rgAmt;if(!amt)return;
@@ -4561,14 +4558,21 @@ async function rgAttemptInit(amt,attempt){
       if(!r.ok){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Simulation',String(d?.error||'Recharge simulée refusée.').slice(0,160));return;}
       rgProceedAfterInit({simulated:true,startBalance:start},amt);return;
     }
+    if(WAVE_RECHARGE){
+      const wtk=await auth.currentUser.getIdToken();
+      const wr=await fetch(BACKEND_URL+'/api/wave/recharge/init',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+wtk},body:JSON.stringify({amount:amt})});
+      const wd=await wr.json().catch(()=>({}));
+      if(!wr.ok||!wd.wave_launch_url){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Recharge Wave (HTTP '+wr.status+')',String(wd?.error||'Le serveur a refusé la demande.').slice(0,160));return;}
+      rgProceedAfterInit({wave_launch_url:wd.wave_launch_url},amt);return;
+    }
     const token=await auth.currentUser.getIdToken();
-    const res=await fetch(BACKEND_URL+'/api/wave/recharge/init',{
+    const res=await fetch(BACKEND_URL+'/api/payment/init',{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-      body:JSON.stringify({amount:amt})
+      body:JSON.stringify({amount:amt,phone:S.profile?.phone||'',type:'recharge'})
     });
     const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.wave_launch_url){
+    if(!res.ok||!(data.payment_url||data.redirect_url)){
       document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';
       console.error('[recharge] init refusé',res.status,data);notify('❌','Échec recharge (HTTP '+res.status+')',String(data?.error||data?.message||"Le serveur de paiement a refusé la demande.").slice(0,160));
       return;
@@ -4590,27 +4594,30 @@ function rgProceedAfterInit(data,amt){
     document.getElementById('rgWaitTitle').textContent='Ouverture du paiement…';
     if(data.simulated){document.getElementById('rgWaitTitle').textContent='Paiement simulé…';document.getElementById('rgWaitSub').textContent='Simulation : aucun vrai argent n\'est débité.';}
     else{
-    document.getElementById('rgWaitSub').textContent="Wave va s'ouvrir. Terminez le paiement dans Wave — cette page se mettra à jour automatiquement.";
-    const payUrl=data.wave_launch_url||data.payment_url||data.redirect_url;
+    if(data.wave_launch_url){
+      document.getElementById('rgWaitSub').textContent="Wave va s'ouvrir. Validez le paiement dans Wave, puis revenez ici : votre solde se mettra à jour automatiquement.";
+      window.location.assign(data.wave_launch_url); // Wave doit s'ouvrir directement dans le navigateur (pas dans une fenêtre intégrée)
+    }else{
+    document.getElementById('rgWaitSub').textContent="Une fenêtre PayTech s'est ouverte. Choisissez votre opérateur et terminez le paiement là-bas — cette page se mettra à jour automatiquement.";
+    const payUrl=data.payment_url||data.redirect_url;
     const win=window.open(payUrl,'_blank');
-    if(!win){location.href=payUrl;}   // téléphone : on ouvre Wave dans la même fenêtre
+    if(!win){notify('⚠️','Popup bloquée',"Autorisez les popups pour ce site, puis réessayez.");}
+    }
     }
 
     // Attente : le webhook backend crédite le solde via Firestore -> on écoute en temps réel.
     const startBalance=data.startBalance!=null?data.startBalance:(S.profile?.balance||0);
-    // Le solde crédité = montant payé − commission TataPay (2 %), calculée par le serveur
-    const net=(typeof data.net==='number')?data.net:(amt-calcRechargeFee(amt));
     if(S.rgUnsub)S.rgUnsub();
     S.rgUnsub=onSnapshot(doc(db,'users',S.uid),snap=>{
       if(!snap.exists())return;
       const b=snap.data().balance||0;
-      if(b>=startBalance+net){
+      if(b>=startBalance+amt){
         if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}
         if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}
         document.getElementById('rgStep3').style.display='none';
         document.getElementById('rgStep4').style.display='block';
-        document.getElementById('rgSuccessDesc').textContent='+'+fmt(net)+' FCFA ajoutés (commission TataPay : '+fmt(amt-net)+' FCFA)';
-        notify('✅','Recharge réussie','+'+fmt(net)+' FCFA');
+        document.getElementById('rgSuccessDesc').textContent='+'+fmt(amt)+' FCFA ajoutés';
+        notify('✅','Recharge réussie','+'+fmt(amt)+' FCFA');
       }
     });
     // Après 6 minutes sans confirmation, on arrête d'attendre activement (le solde se mettra
@@ -5220,13 +5227,10 @@ window.showScanPanel=async(walletId,qrBal,qrTs,qrUid)=>{
 // réseau en plein milieu. Les règles Firestore vérifient en plus, à la
 // création du ticket, que le montant débité au passager == montant crédité
 // au receveur == prix du ticket (cf. firestore.rules).
-// MODÈLE ÉCONOMIQUE TATAPAY
-// - Tickets (portefeuille ou espèces) : 0 % → le transporteur reçoit 100 % du prix.
-// - Rechargements du portefeuille : 2 % pour TataPay (voir RECHARGE_FEE_RATE).
-const COMMISSION_RATE=0;
+// Taux de commission TataPay sur les tickets payés par portefeuille.
+// 0.02 = 2 % (actuellement). 0 = désactivée, 0.01 = 1 %…
+const COMMISSION_RATE=0.02;
 const calcCommission=(price)=>Math.round(price*COMMISSION_RATE);
-const RECHARGE_FEE_RATE=0.02;
-const calcRechargeFee=(amt)=>Math.round(amt*RECHARGE_FEE_RATE);
 let _adminUid=null;
 async function getAdminUid(){
   if(_adminUid)return _adminUid;
@@ -5353,6 +5357,75 @@ window.confirmCashSale=async()=>{
     notify('💵','Encaissé !',fmt(amt)+' FCFA en espèces');
   }catch(e){loader('',false);if(btn)btn.disabled=false;notify('❌','Erreur',e.message);}
 };
+// ── Vente par WAVE / ORANGE MONEY (QR du bus) ──
+// Le client scanne le QR Wave ou Orange Money du receveur et paie le prix + 2 % directement
+// sur le téléphone du receveur. TataPay ne touche pas cet argent : l'app enregistre le ticket,
+// le receveur garde le prix (à remettre au propriétaire comme pour les espèces) et doit les 2 % à TataPay.
+async function commitMobileSale(ticketBase,op){
+  const fee=calcCommission(ticketBase.price);
+  const tkRef=doc(collection(db,'tickets'));
+  const ticket={...ticketBase,payMode:'mobile',operator:op,clientPaid:ticketBase.price+fee,commission:0,commissionDue:fee,ts:serverTimestamp()};
+  const batch=writeBatch(db);
+  batch.set(tkRef,ticket);
+  batch.update(doc(db,'users',S.uid),{today:increment(ticketBase.price),count:increment(1),cashDue:increment(ticketBase.price),tatapayDue:increment(fee)});
+  if(navigator.onLine){await batch.commit();}
+  else{batch.commit().catch(err=>console.warn('[sync] vente mobile',err));}
+  return{...ticket,id:tkRef.id};
+}
+window.openMobileSale=()=>{
+  document.getElementById('mobPanelEl')?.remove();
+  const p=S.profile||{};
+  const div=document.createElement('div');div.id='mobPanelEl';
+  div.style.cssText='position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:600;padding:20px;background:#0c1f12;border-radius:24px 24px 0 0;border:1px solid #1DA1F244;animation:slideUp .3s ease;max-height:92vh;overflow-y:auto;';
+  div.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;"><div style="font-weight:900;font-size:17px;">📲 Wave / Orange Money</div><button onclick="document.getElementById('mobPanelEl').remove()" style="background:none;border:none;color:#888;font-size:22px;cursor:pointer;">✕</button></div>
+  <div class="input-wrap"><label class="input-label">Mon numéro qui reçoit les paiements</label><input id="mobNum" class="input-field" type="tel" inputmode="tel" placeholder="Ex: 77 123 45 67" value="${_escH(p.payNumber||'')}"/></div>
+  <div style="display:flex;gap:8px;margin-bottom:12px;"><button id="mobOpWave" onclick="mobSetOp('wave')" class="btn btn-full" style="flex:1;">🌊 Wave</button><button id="mobOpOrange" onclick="mobSetOp('orange')" class="btn btn-full" style="flex:1;">🟠 Orange Money</button></div>
+  <div class="input-wrap"><label class="input-label">Destination</label><input id="mobDest" class="input-field" type="text" placeholder="Ex: Liberté 6…"/></div>
+  <div class="quick-grid">${[100,150,200,250,300,400,500,1000].map(a=>`<button class="quick-btn" onclick="document.getElementById('mobAmt').value=${a};mobUpdate()">${a}</button>`).join('')}</div>
+  <div class="input-wrap"><label class="input-label">Prix du ticket (FCFA) *</label><input id="mobAmt" class="input-field" type="number" inputmode="numeric" min="50" placeholder="ex: 200" oninput="mobUpdate()"/></div>
+  <div id="mobPay" style="background:#1DA1F218;border:1px solid #1DA1F244;border-radius:14px;padding:14px;margin-bottom:12px;text-align:center;font-size:13px;color:#cfe8ff;">Entrez le prix pour voir le montant à payer par le client.</div>
+  <button id="mobConfirmBtn" onclick="confirmMobileSale()" class="btn btn-primary btn-full">✅ Paiement reçu sur mon téléphone</button>`;
+  document.body.appendChild(div);
+  window._mobOp=p.payOp||'wave';mobSetOp(window._mobOp);
+};
+window.mobSetOp=(op)=>{
+  window._mobOp=op;
+  const w=document.getElementById('mobOpWave'),o=document.getElementById('mobOpOrange');
+  if(w)w.style.outline=op==='wave'?'3px solid #1DA1F2':'none';
+  if(o)o.style.outline=op==='orange'?'3px solid #FF6B00':'none';
+};
+window.mobUpdate=()=>{
+  const amt=parseInt(document.getElementById('mobAmt')?.value||0),el=document.getElementById('mobPay');if(!el)return;
+  if(!amt||amt<50){el.innerHTML='Entrez le prix pour voir le montant à payer par le client.';return;}
+  const fee=calcCommission(amt);
+  el.innerHTML=`Le client doit payer<div style="font-size:34px;font-weight:900;color:#fff;margin:4px 0;">${fmt(amt+fee)} F</div><div style="font-size:11px;color:#9bc;">${fmt(amt)} F ticket + ${fmt(fee)} F service TataPay (${Math.round(COMMISSION_RATE*1000)/10} %)</div>`;
+};
+window.confirmMobileSale=async()=>{
+  const btn=document.getElementById('mobConfirmBtn');if(btn?.disabled)return;
+  const amt=parseInt(document.getElementById('mobAmt')?.value||0);
+  const dest=(document.getElementById('mobDest')?.value||'').trim()||'—';
+  const num=(document.getElementById('mobNum')?.value||'').replace(/[^0-9+]/g,'');
+  const op=window._mobOp==='orange'?'orange':'wave';
+  if(!amt||amt<50){notify('⚠️','Montant','Entrez un prix valide (min 50 FCFA).');return;}
+  if(num.length<9){notify('⚠️','Numéro','Entrez votre numéro Wave ou Orange Money (9 chiffres).');return;}
+  if(btn)btn.disabled=true;
+  loader('Enregistrement…');
+  try{
+    if(num!==S.profile.payNumber||op!==S.profile.payOp){
+      await updateDoc(doc(db,'users',S.uid),{payNumber:num,payOp:op});
+      S.profile.payNumber=num;S.profile.payOp=op;
+    }
+    const now=new Date();
+    const sn=`${(S.profile.walletId||'').replace('TP-','')}*M${Math.floor(1000+Math.random()*9000)}`;
+    const ticketBase={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from:'—',to:dest,section:0,price:amt,method:op,passengerId:'MOBILE',passengerUid:'',passenger:'Client '+(op==='orange'?'Orange Money':'Wave'),date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),sn};
+    const ticket=await commitMobileSale(ticketBase,op);
+    loader('',false);
+    document.getElementById('mobPanelEl')?.remove();
+    refreshRecvStats();loadRecvTickets();
+    showTicketData(ticket);
+    notify('📲','Enregistré !',fmt(amt)+' F · service TataPay '+fmt(calcCommission(amt))+' F à verser');
+  }catch(e){loader('',false);if(btn)btn.disabled=false;notify('❌','Erreur',e.message);}
+};
 async function getCashToday(){
   const q=query(collection(db,'tickets'),where('busUid','==',S.uid),where('payMode','==','especes'),where('date','==',new Date().toLocaleDateString('fr-FR')));
   const snap=await getDocs(q);
@@ -5363,10 +5436,11 @@ async function getCashToday(){
 function renderCashBox(){
   const el=document.getElementById('recvCashToday');if(!el||S.role!=='receiver')return;
   const due=Math.max(0,S.profile?.cashDue||0),pend=Math.max(0,S.profile?.cashPending||0),free=Math.max(0,due-pend);
-  const tot=S.cashTodayTotal||0,n=S.cashTodayCount||0;
-  el.style.display=(tot>0||due>0)?'block':'none';
+  const tot=S.cashTodayTotal||0,n=S.cashTodayCount||0,tdue=Math.max(0,S.profile?.tatapayDue||0);
+  el.style.display=(tot>0||due>0||tdue>0)?'block':'none';
   el.innerHTML=`<div>💵 Espèces aujourd'hui : <strong>${fmt(tot)} F</strong> · ${n} ticket${n>1?'s':''}</div>
   <div style="margin-top:6px;">À remettre à Dakar Dem Dikk : <strong style="font-size:16px;">${fmt(due)} F</strong>${pend>0?` <span style="color:#FF6B00;">(dont ${fmt(pend)} F en attente de confirmation)</span>`:''}</div>
+  ${tdue>0?`<div style="margin-top:6px;">📲 Service TataPay à verser (Wave/Orange) : <strong style="font-size:16px;">${fmt(tdue)} F</strong></div>`:''}
 `;
 }
 async function refreshCashToday(){
