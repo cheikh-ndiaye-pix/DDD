@@ -438,6 +438,9 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         • Niveau d'études : sait lire, écrire et compter (niveau CM2 minimum)
       </div>
       <div class="input-wrap"><label class="input-label">Adresse / Quartier *</label><input class="input-field" id="authAddress" placeholder="ex: Médina, Dakar"/></div>
+      <div style="background:#1DA1F218;border:1px solid #1DA1F244;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:12px;color:#9bd4ff;line-height:1.6;">📲 <b>Paiements Wave / Orange Money</b><br/>Les clients enverront le prix du ticket sur ce numéro. Vérifiez que c'est bien celui de votre compte Wave ou Orange Money.</div>
+      <div class="input-wrap"><label class="input-label">Opérateur *</label><select class="input-field" id="authRecvPayOp"><option value="">Choisir…</option><option value="wave">🌊 Wave</option><option value="orange">🟠 Orange Money</option><option value="none">Je n'ai ni Wave ni Orange Money</option></select></div>
+      <div class="input-wrap" id="authRecvPayNumWrap"><label class="input-label">Numéro Wave / Orange Money (laissez vide si c'est le même que votre téléphone)</label><input class="input-field" id="authRecvPayNum" type="tel" inputmode="tel" placeholder="ex: 77 123 45 67"/></div>
       <div style="background:#009A4412;border:1px solid #009A4444;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#34d399;line-height:1.6;">🚌 <b>Mon bus Dakar Dem Dikk</b></div>
       <div class="input-wrap"><label class="input-label">Numéro du bus (immatriculation) *</label><input class="input-field" id="authRecvVehicle" placeholder="ex: AA80STA" autocapitalize="characters"/></div>
       <div class="input-wrap"><label class="input-label">Ligne *</label><input class="input-field" id="authRecvLigne" placeholder="ex: 23"/></div>
@@ -1615,6 +1618,7 @@ window.setRole=async(r)=>{
   ['fieldsReceiver'].forEach(id=>document.getElementById(id).style.display='none');
   {const fl=document.getElementById('fieldLang');if(fl){fl.style.display=(S.isReg&&r==='passenger')?'block':'none';if(S.isReg&&r==='passenger'){if(!S.regLang)S.regLang=S.lang||'fr';setAppLang(S.regLang,false);}}}
   if(S.isReg&&r==='receiver'){document.getElementById('fieldsReceiver').style.display='block';}
+  {const po=document.getElementById('authRecvPayOp');if(po&&!po._wired){po._wired=true;po.addEventListener('change',()=>{const w=document.getElementById('authRecvPayNumWrap');if(w)w.style.display=po.value==='none'?'none':'block';});}}
 };
 async function loadDirecteurList(){
   const sels=[document.getElementById('authDirecteurSelect'),document.getElementById('authChDirecteurSelect'),document.getElementById('authOwnerGIESelect'),document.getElementById('modalRecvGIESelect')].filter(Boolean);
@@ -1760,6 +1764,11 @@ window.doAuth=async()=>{
       }else if(S.authRole==='receiver'){
         const address=document.getElementById('authAddress')?.value.trim()||'';
         if(!address){loader('',false);notify('⚠️','Adresse','Entrez votre adresse.');return;}
+        const payOpSel=document.getElementById('authRecvPayOp')?.value||'';
+        if(!payOpSel){loader('',false);notify('⚠️','Wave / Orange Money','Choisissez votre opérateur, ou « Je n\'ai ni Wave ni Orange Money ».');return;}
+        const payNumRaw=(document.getElementById('authRecvPayNum')?.value||'').replace(/\s+/g,'');
+        const payNum=payOpSel==='none'?'':(payNumRaw||phone.replace(/\s+/g,''));
+        if(payOpSel!=='none'&&!/^\+?\d{9,15}$/.test(payNum)){loader('',false);notify('⚠️','Numéro','Entrez un numéro Wave / Orange Money valide (ex : 77 123 45 67).');return;}
         loader('Préparation des documents…');
         const docUrls={};
         try{
@@ -1776,7 +1785,7 @@ window.doAuth=async()=>{
         const walletId='RV-'+uid.slice(0,6).toUpperCase();
         const _g2=id=>(document.getElementById(id)?.value||'').trim();
         const busInfo={gie:'Dakar Dem Dikk',vehicle:_g2('authRecvVehicle').toUpperCase().replace(/\s+/g,''),ligne:_g2('authRecvLigne'),trajet:_g2('authRecvTrajet'),section:1,zone:_g2('authRecvZone')};
-        const recvDoc={walletId,name,email,phone,role:'receiver',status:'approved',directeurUid:'',address,...docUrls,...busInfo,today:0,count:0,balance:0,linkedOwnerUids:[],pendingOwnerUids:[],approvedOwnerUids:[],createdAt:serverTimestamp()};
+        const recvDoc={walletId,name,email,phone,role:'receiver',status:'approved',directeurUid:'',address,...(payNum?{payNumber:payNum,payOp:payOpSel}:{}),...docUrls,...busInfo,today:0,count:0,balance:0,linkedOwnerUids:[],pendingOwnerUids:[],approvedOwnerUids:[],createdAt:serverTimestamp()};
         try{await setDoc(doc(db,'users',uid),recvDoc);}
         catch(eAct){
           // Les règles du serveur peuvent refuser l'activation automatique : on crée alors le compte « en attente » de validation Dakar Dem Dikk
@@ -5190,7 +5199,8 @@ window.copyPayText=async(txt,label)=>{
 window.goPayMobile=()=>{
   if(!S.ticketSection){notify('⚠️','Section','Choisissez une destination.');return;}
   const recv=S.ticketBus||{},sec=S.ticketSection;
-  if(!recv.payNumber){notify('⚠️','Indisponible',"Ce receveur n'a pas encore enregistré son numéro Wave / Orange Money. Payez avec votre solde ou en espèces.");return;}
+  recv.payNumber=recv.payNumber||recv.phone||'';
+  if(!recv.payNumber){notify('⚠️','Indisponible',"Ce receveur n'a pas de numéro pour recevoir Wave / Orange Money. Payez avec votre solde ou en espèces.");return;}
   const op=recv.payOp==='orange'?'orange':'wave',opName=op==='orange'?'Orange Money':'Wave';
   const fee=calcCommission(sec.price),total=sec.price+fee;
   document.getElementById('mobPayClientEl')?.remove();
@@ -5441,7 +5451,7 @@ window.openMobileSale=()=>{
   const div=document.createElement('div');div.id='mobPanelEl';
   div.style.cssText='position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:600;padding:20px;background:#0c1f12;border-radius:24px 24px 0 0;border:1px solid #1DA1F244;animation:slideUp .3s ease;max-height:92vh;overflow-y:auto;';
   div.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;"><div style="font-weight:900;font-size:17px;">📲 Wave / Orange Money</div><button onclick="document.getElementById('mobPanelEl').remove()" style="background:none;border:none;color:#888;font-size:22px;cursor:pointer;">✕</button></div>
-  <div class="input-wrap"><label class="input-label">Mon numéro qui reçoit les paiements</label><input id="mobNum" class="input-field" type="tel" inputmode="tel" placeholder="Ex: 77 123 45 67" value="${_escH(p.payNumber||'')}"/></div>
+  <div class="input-wrap"><label class="input-label">Mon numéro qui reçoit les paiements</label><input id="mobNum" class="input-field" type="tel" inputmode="tel" placeholder="Ex: 77 123 45 67" value="${_escH(p.payNumber||p.phone||'')}"/></div>
   <div style="display:flex;gap:8px;margin-bottom:12px;"><button id="mobOpWave" onclick="mobSetOp('wave')" class="btn btn-full" style="flex:1;">🌊 Wave</button><button id="mobOpOrange" onclick="mobSetOp('orange')" class="btn btn-full" style="flex:1;">🟠 Orange Money</button></div>
   <div class="input-wrap"><label class="input-label">QR du client (facultatif — pour qu'il voie son ticket dans l'app)</label><div style="display:flex;gap:8px;"><input id="mobPax" class="input-field" type="text" placeholder="Ex: TP-A1B2C3" autocapitalize="characters" style="flex:1;" oninput="document.getElementById('mobPaxInfo').style.display='none'"/><button type="button" onclick="document.getElementById('mobPanelEl').style.display='none';openCamera('mobpax')" class="btn btn-secondary" style="white-space:nowrap;">📷 Scanner</button></div><div id="mobPaxInfo" style="display:none;font-size:12px;color:#34d399;margin-top:6px;font-weight:700;"></div></div>
   <div class="input-wrap"><label class="input-label">Destination</label><input id="mobDest" class="input-field" type="text" placeholder="Ex: Liberté 6…"/></div>
