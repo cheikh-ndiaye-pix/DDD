@@ -1164,6 +1164,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
       <div id="destList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;"></div>
       <div style="background:#ffffff0a;border-radius:12px;padding:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;"><div style="color:#888;font-size:13px;">À payer</div><div style="font-weight:900;font-size:22px;color:var(--y);" id="ticketPriceDisplay">— FCFA</div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><button class="btn btn-secondary" onclick="resetFlow()">← Retour</button><button class="btn btn-primary" id="btnPayTicket" onclick="goPay()" disabled>Payer →</button></div>
+      <button class="btn btn-full" id="btnPayMobile" onclick="goPayMobile()" disabled style="margin-top:10px;background:linear-gradient(135deg,#1DA1F2,#FF6B00);color:#fff;border:none;">📲 Payer avec Wave / Orange Money</button>
     </div>
     <div id="ticketStep3" style="display:none;">
       <div style="font-weight:900;font-size:20px;margin-bottom:16px;">Étape 3 · En attente…</div>
@@ -5153,11 +5154,11 @@ window.aiCheckDest=async(cands)=>{
   aiSpeak(box.textContent,ok?'found':(cands.length?'none':'nolist'));
 };
 window.openTicketFlow=()=>{resetFlow();openModal('modalTicketFlow');aiInit();};
-window.resetFlow=()=>{{const _dl=document.getElementById('destList');if(_dl)_dl.style.outline='none';}S.wantedDest=null;S.aiPick=null;S.aiRoutes=null;const _pb=document.getElementById('aiPickBanner');if(_pb)_pb.style.display='none';aiInit();setDots(0);['ticketStepAI','ticketStep0','ticketStep1','ticketStep3'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});document.getElementById('ticketStep0').style.display='block';S.ticketBus=null;S.ticketSection=null;document.getElementById('ticketPriceDisplay').textContent='— FCFA';document.getElementById('btnPayTicket').disabled=true;if(unsubTicketWait){unsubTicketWait();unsubTicketWait=null;}};
+window.resetFlow=()=>{{const _dl=document.getElementById('destList');if(_dl)_dl.style.outline='none';}S.wantedDest=null;S.aiPick=null;S.aiRoutes=null;const _pb=document.getElementById('aiPickBanner');if(_pb)_pb.style.display='none';aiInit();setDots(0);['ticketStepAI','ticketStep0','ticketStep1','ticketStep3'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});document.getElementById('ticketStep0').style.display='block';S.ticketBus=null;S.ticketSection=null;document.getElementById('ticketPriceDisplay').textContent='— FCFA';document.getElementById('btnPayTicket').disabled=true;{const _m=document.getElementById('btnPayMobile');if(_m)_m.disabled=true;};if(unsubTicketWait){unsubTicketWait();unsubTicketWait=null;}};
 function setDots(s){for(let i=0;i<3;i++){const d=document.getElementById('tdot'+i);if(d)d.className='step-dot'+(i<s?' done':i===s?' active':'');}}
 async function loadBusInFlow(walletId){
   loader('Chargement bus…');
-  try{const wSnap=await getDoc(doc(db,'wallets',walletId));if(!wSnap.exists()){loader('',false);notify('❌','Bus inconnu','QR non reconnu.');return;}const recvUid=wSnap.data().uid;const rSnap=await getDoc(doc(db,'users',recvUid));if(!rSnap.exists()){loader('',false);notify('❌','Erreur','Receveur introuvable.');return;}const recv={...rSnap.data(),uid:recvUid};S.ticketBus=recv;S.ticketSection=null;document.getElementById('detectedBusInfo').innerHTML=`GIE:${_escH(recv.gie)} = ${_escH(recv.vehicle)} = Ligne:${_escH(recv.ligne)}<br>Zone:${_escH(recv.zone)}`;const destSnap=await getDocs(collection(db,'users',recvUid,'destinations'));const destList=document.getElementById('destList');destList.innerHTML='';destList._zg={};destList.style.outline='none';if(destSnap.empty){destList.innerHTML='<div style="background:#FFD10015;border:1px solid #FFD10044;border-radius:12px;padding:12px;color:#888;font-size:13px;text-align:center;">Aucune section définie.</div>';}else{const aiCands=[];[...destSnap.docs].sort((a,b)=>{const x=a.data(),y=b.data();return((x.price||0)-(y.price||0))||((x.section||0)-(y.section||0))||String(x.zoneId||'').localeCompare(String(y.zoneId||''))||((x.ord||0)-(y.ord||0));}).forEach(d=>{const t=d.data();const chip=document.createElement('div');chip.className='dchip';chip.style.cssText='background:#ffffff0d;border:1.5px solid #2a3a2a;border-radius:14px;padding:12px 14px;cursor:pointer;transition:all .2s;';chip.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;">${t.zoneId?'🚏 '+_escH(t.to):_escH(t.from)+'-->'+_escH(t.to)}</div><div style="color:#888;font-size:11px;">${t.zoneId?'Zone '+t.price+' F · de '+_escH(t.zoneStart||t.from)+' à '+_escH(t.zoneEnd||''):'Section '+t.section}</div></div><div style="font-weight:900;font-size:18px;color:var(--y);">${t.price} F</div></div>`;chip.onclick=()=>{S.ticketSection={...t,docId:d.id};destList.querySelectorAll('.dchip').forEach(c=>{c.style.background='#ffffff0d';c.style.borderColor='#2a3a2a';});chip.style.background='#00A65033';chip.style.borderColor='var(--g)';document.getElementById('ticketPriceDisplay').textContent=t.price.toLocaleString('fr-FR')+' FCFA';document.getElementById('btnPayTicket').disabled=false;};zoneGroupBox(destList,t).appendChild(chip);aiCands.push({t,chip,id:d.id});});const _pk=S.aiPick&&recv.uid===S.aiPick.recvUid?aiCands.find(x=>x.id===S.aiPick.destId):null;if(S.aiPick&&!_pk){notify('⚠️','Autre bus','Ce n\'est pas le bus que vous avez choisi.');}aiCheckDest(_pk?[_pk]:aiCands);}if(destSnap.empty)aiCheckDest([]);loader('',false);document.getElementById('ticketStep0').style.display='none';{const _ai=document.getElementById('ticketStepAI');if(_ai)_ai.style.display='none';}document.getElementById('ticketStep1').style.display='block';setDots(1);notify('🚌','Bus détecté',recv.vehicle+' · Ligne '+recv.ligne);}
+  try{const wSnap=await getDoc(doc(db,'wallets',walletId));if(!wSnap.exists()){loader('',false);notify('❌','Bus inconnu','QR non reconnu.');return;}const recvUid=wSnap.data().uid;const rSnap=await getDoc(doc(db,'users',recvUid));if(!rSnap.exists()){loader('',false);notify('❌','Erreur','Receveur introuvable.');return;}const recv={...rSnap.data(),uid:recvUid};S.ticketBus=recv;S.ticketSection=null;document.getElementById('detectedBusInfo').innerHTML=`GIE:${_escH(recv.gie)} = ${_escH(recv.vehicle)} = Ligne:${_escH(recv.ligne)}<br>Zone:${_escH(recv.zone)}`;const destSnap=await getDocs(collection(db,'users',recvUid,'destinations'));const destList=document.getElementById('destList');destList.innerHTML='';destList._zg={};destList.style.outline='none';if(destSnap.empty){destList.innerHTML='<div style="background:#FFD10015;border:1px solid #FFD10044;border-radius:12px;padding:12px;color:#888;font-size:13px;text-align:center;">Aucune section définie.</div>';}else{const aiCands=[];[...destSnap.docs].sort((a,b)=>{const x=a.data(),y=b.data();return((x.price||0)-(y.price||0))||((x.section||0)-(y.section||0))||String(x.zoneId||'').localeCompare(String(y.zoneId||''))||((x.ord||0)-(y.ord||0));}).forEach(d=>{const t=d.data();const chip=document.createElement('div');chip.className='dchip';chip.style.cssText='background:#ffffff0d;border:1.5px solid #2a3a2a;border-radius:14px;padding:12px 14px;cursor:pointer;transition:all .2s;';chip.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;">${t.zoneId?'🚏 '+_escH(t.to):_escH(t.from)+'-->'+_escH(t.to)}</div><div style="color:#888;font-size:11px;">${t.zoneId?'Zone '+t.price+' F · de '+_escH(t.zoneStart||t.from)+' à '+_escH(t.zoneEnd||''):'Section '+t.section}</div></div><div style="font-weight:900;font-size:18px;color:var(--y);">${t.price} F</div></div>`;chip.onclick=()=>{S.ticketSection={...t,docId:d.id};destList.querySelectorAll('.dchip').forEach(c=>{c.style.background='#ffffff0d';c.style.borderColor='#2a3a2a';});chip.style.background='#00A65033';chip.style.borderColor='var(--g)';document.getElementById('ticketPriceDisplay').textContent=t.price.toLocaleString('fr-FR')+' FCFA';document.getElementById('btnPayTicket').disabled=false;{const _m=document.getElementById('btnPayMobile');if(_m)_m.disabled=false;};};zoneGroupBox(destList,t).appendChild(chip);aiCands.push({t,chip,id:d.id});});const _pk=S.aiPick&&recv.uid===S.aiPick.recvUid?aiCands.find(x=>x.id===S.aiPick.destId):null;if(S.aiPick&&!_pk){notify('⚠️','Autre bus','Ce n\'est pas le bus que vous avez choisi.');}aiCheckDest(_pk?[_pk]:aiCands);}if(destSnap.empty)aiCheckDest([]);loader('',false);document.getElementById('ticketStep0').style.display='none';{const _ai=document.getElementById('ticketStepAI');if(_ai)_ai.style.display='none';}document.getElementById('ticketStep1').style.display='block';setDots(1);notify('🚌','Bus détecté',recv.vehicle+' · Ligne '+recv.ligne);}
   catch(e){loader('',false);notify('❌','Erreur',e.message);}
 }
 window.goPay=async()=>{
@@ -5166,6 +5167,63 @@ window.goPay=async()=>{
   const recv=S.ticketBus;const sec=S.ticketSection;loader('Envoi…');
   try{['pv_gie','pv_vehicle','pv_ligne','pv_trajet','pv_section','pv_price','pv_zone'].forEach((id,i)=>document.getElementById(id).textContent=[recv.gie,recv.vehicle,recv.ligne,`${sec.from}-->${sec.to}`,sec.section,sec.price,recv.zone][i]);const ticketRequestSentAt=Date.now();const pendingRef=await addDoc(collection(db,'pending'),{passengerId:S.profile.walletId,passengerUid:S.uid,passengerName:S.profile.name,busId:recv.walletId,busUid:recv.uid,from:sec.from,to:sec.to,section:sec.section,price:sec.price,ts:serverTimestamp()});await addDoc(collection(db,'notifications'),{toUid:recv.uid,type:'ticket_request',passenger:S.profile.name,from:sec.from,to:sec.to,price:sec.price,read:false,ts:serverTimestamp()});loader('',false);document.getElementById('ticketStep1').style.display='none';document.getElementById('ticketStep3').style.display='block';setDots(2);notify('✅','Demande envoyée','En attente du receveur.');attachTicketWaitListener(pendingRef.id,ticketRequestSentAt);}
   catch(e){loader('',false);notify('❌','Erreur',e.message);}
+};
+// ── Paiement du ticket par WAVE / ORANGE MONEY (après scan du bus + choix de la destination) ──
+// Le client paie prix + 2 % directement au numéro du receveur, puis envoie une demande « payé ».
+// Le receveur vérifie la notification de son opérateur et appuie sur « Paiement reçu » : le ticket arrive chez le client.
+// Adresses pour ouvrir l'app de paiement du client. À TESTER sur de vrais téléphones :
+// si l'une ne marche pas, remplacez-la ici par la bonne adresse (le reste de l'app ne change pas).
+const PAY_APP_LINKS={wave:'wave://',orange:'maxit://'};
+window.openPayApp=(op)=>{
+  const link=PAY_APP_LINKS[op];if(!link)return;
+  let left=false;const onHide=()=>{if(document.hidden)left=true;};
+  document.addEventListener('visibilitychange',onHide);
+  window.location.href=link;
+  setTimeout(()=>{document.removeEventListener('visibilitychange',onHide);
+    if(!left)notify('ℹ️','Ouvrez l\'app à la main','Le téléphone n\'a pas ouvert '+(op==='orange'?'Orange Money':'Wave')+' tout seul. Ouvrez-la vous-même, puis revenez ici.');},1800);
+};
+window.copyPayText=async(txt,label)=>{
+  try{await navigator.clipboard.writeText(txt);}
+  catch(e){const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;opacity:0;';document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(_){}t.remove();}
+  notify('📋','Copié',label+' copié : '+txt);
+};
+window.goPayMobile=()=>{
+  if(!S.ticketSection){notify('⚠️','Section','Choisissez une destination.');return;}
+  const recv=S.ticketBus||{},sec=S.ticketSection;
+  if(!recv.payNumber){notify('⚠️','Indisponible',"Ce receveur n'a pas encore enregistré son numéro Wave / Orange Money. Payez avec votre solde ou en espèces.");return;}
+  const op=recv.payOp==='orange'?'orange':'wave',opName=op==='orange'?'Orange Money':'Wave';
+  const fee=calcCommission(sec.price),total=sec.price+fee;
+  document.getElementById('mobPayClientEl')?.remove();
+  const div=document.createElement('div');div.id='mobPayClientEl';
+  div.style.cssText='position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:700;padding:20px;background:#0c1f12;border-radius:24px 24px 0 0;border:1px solid #1DA1F244;animation:slideUp .3s ease;max-height:92vh;overflow-y:auto;';
+  div.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;"><div style="font-weight:900;font-size:17px;">📲 Payer avec ${opName}</div><button onclick="document.getElementById('mobPayClientEl').remove()" style="background:none;border:none;color:#888;font-size:22px;cursor:pointer;">✕</button></div>
+  <div style="background:#1DA1F218;border:1px solid #1DA1F244;border-radius:14px;padding:14px;text-align:center;margin-bottom:12px;">
+    <div style="font-size:12px;color:#9bc;">Montant à payer</div>
+    <div style="font-size:36px;font-weight:900;color:#fff;margin:4px 0;">${fmt(total)} F</div>
+    <div style="font-size:11px;color:#9bc;">${fmt(sec.price)} F ticket + ${fmt(fee)} F service TataPay</div>
+  </div>
+  <div style="font-size:13px;line-height:1.8;color:#ddd;margin-bottom:12px;">1. Ouvrez <strong>${opName}</strong> et scannez le QR collé dans le bus, ou envoyez au numéro <strong style="color:var(--y);">${_escH(recv.payNumber)}</strong> (${_escH(recv.name||'receveur')}).<br>2. Payez exactement <strong>${fmt(total)} F</strong>.<br>3. Revenez ici et appuyez sur « J'ai payé ».</div>
+  <button onclick="openPayApp('${op}')" class="btn btn-full" style="margin-bottom:8px;background:${op==='orange'?'#FF6B00':'#1DA1F2'};color:#fff;border:none;">${op==='orange'?'🟠 Ouvrir Orange Money':'🌊 Ouvrir Wave'}</button>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;"><button onclick="copyPayText('${String(recv.payNumber).replace(/[^0-9+]/g,'')}','Numéro')" class="btn btn-secondary">📋 Copier le numéro</button><button onclick="copyPayText('${total}','Montant')" class="btn btn-secondary">📋 Copier ${fmt(total)} F</button></div>
+  <button id="mobPaidBtn" onclick="sendMobileRequest('${op}')" class="btn btn-primary btn-full">✅ J'ai payé</button>
+  <div style="font-size:11px;color:#888;margin-top:10px;text-align:center;">Le receveur vérifie son paiement, puis votre ticket apparaît ici.</div>`;
+  document.body.appendChild(div);
+};
+window.sendMobileRequest=async(op)=>{
+  const btn=document.getElementById('mobPaidBtn');if(btn?.disabled)return;if(btn)btn.disabled=true;
+  const recv=S.ticketBus,sec=S.ticketSection;if(!recv||!sec){if(btn)btn.disabled=false;return;}
+  loader('Envoi…');
+  try{
+    ['pv_gie','pv_vehicle','pv_ligne','pv_trajet','pv_section','pv_price','pv_zone'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=[recv.gie,recv.vehicle,recv.ligne,`${sec.from}-->${sec.to}`,sec.section,sec.price,recv.zone][i];});
+    const sentAt=Date.now(),fee=calcCommission(sec.price);
+    const pendingRef=await addDoc(collection(db,'pending'),{passengerId:S.profile.walletId,passengerUid:S.uid,passengerName:S.profile.name,busId:recv.walletId,busUid:recv.uid,from:sec.from,to:sec.to,section:sec.section,price:sec.price,payMode:'mobile',operator:op,clientPaid:sec.price+fee,ts:serverTimestamp()});
+    await addDoc(collection(db,'notifications'),{toUid:recv.uid,type:'ticket_request',passenger:S.profile.name,from:sec.from,to:sec.to,price:sec.price,read:false,ts:serverTimestamp()});
+    loader('',false);
+    document.getElementById('mobPayClientEl')?.remove();
+    document.getElementById('ticketStep1').style.display='none';document.getElementById('ticketStep3').style.display='block';setDots(2);
+    notify('✅','Demande envoyée',"Le receveur vérifie votre paiement.");
+    attachTicketWaitListener(pendingRef.id,sentAt);
+  }catch(e){loader('',false);if(btn)btn.disabled=false;notify('❌','Erreur',e.message);}
 };
 // Écoute en temps réel : dès que le receveur traite la demande (accepte ou refuse),
 // on quitte automatiquement l'écran "En attente" pour montrer directement le ticket
@@ -5361,13 +5419,18 @@ window.confirmCashSale=async()=>{
 // Le client scanne le QR Wave ou Orange Money du receveur et paie le prix + 2 % directement
 // sur le téléphone du receveur. TataPay ne touche pas cet argent : l'app enregistre le ticket,
 // le receveur garde le prix (à remettre au propriétaire comme pour les espèces) et doit les 2 % à TataPay.
-async function commitMobileSale(ticketBase,op){
+async function commitMobileSale(ticketBase,op,paxUid='',pendingId=null){
   const fee=calcCommission(ticketBase.price);
   const tkRef=doc(collection(db,'tickets'));
   const ticket={...ticketBase,payMode:'mobile',operator:op,clientPaid:ticketBase.price+fee,commission:0,commissionDue:fee,ts:serverTimestamp()};
   const batch=writeBatch(db);
   batch.set(tkRef,ticket);
   batch.update(doc(db,'users',S.uid),{today:increment(ticketBase.price),count:increment(1),cashDue:increment(ticketBase.price),tatapayDue:increment(fee)});
+  if(paxUid){ // le client a un compte : le ticket apparaît dans son application + notification
+    batch.set(doc(collection(db,'users',paxUid,'tickets')),{...ticket,ticketId:tkRef.id});
+    batch.set(doc(collection(db,'notifications')),{toUid:paxUid,type:'ticket_validated',passenger:ticketBase.passenger,read:false,ts:serverTimestamp()});
+  }
+  if(pendingId)batch.delete(doc(db,'pending',pendingId));
   if(navigator.onLine){await batch.commit();}
   else{batch.commit().catch(err=>console.warn('[sync] vente mobile',err));}
   return{...ticket,id:tkRef.id};
@@ -5380,6 +5443,7 @@ window.openMobileSale=()=>{
   div.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;"><div style="font-weight:900;font-size:17px;">📲 Wave / Orange Money</div><button onclick="document.getElementById('mobPanelEl').remove()" style="background:none;border:none;color:#888;font-size:22px;cursor:pointer;">✕</button></div>
   <div class="input-wrap"><label class="input-label">Mon numéro qui reçoit les paiements</label><input id="mobNum" class="input-field" type="tel" inputmode="tel" placeholder="Ex: 77 123 45 67" value="${_escH(p.payNumber||'')}"/></div>
   <div style="display:flex;gap:8px;margin-bottom:12px;"><button id="mobOpWave" onclick="mobSetOp('wave')" class="btn btn-full" style="flex:1;">🌊 Wave</button><button id="mobOpOrange" onclick="mobSetOp('orange')" class="btn btn-full" style="flex:1;">🟠 Orange Money</button></div>
+  <div class="input-wrap"><label class="input-label">QR du client (facultatif — pour qu'il voie son ticket dans l'app)</label><div style="display:flex;gap:8px;"><input id="mobPax" class="input-field" type="text" placeholder="Ex: TP-A1B2C3" autocapitalize="characters" style="flex:1;" oninput="document.getElementById('mobPaxInfo').style.display='none'"/><button type="button" onclick="document.getElementById('mobPanelEl').style.display='none';openCamera('mobpax')" class="btn btn-secondary" style="white-space:nowrap;">📷 Scanner</button></div><div id="mobPaxInfo" style="display:none;font-size:12px;color:#34d399;margin-top:6px;font-weight:700;"></div></div>
   <div class="input-wrap"><label class="input-label">Destination</label><input id="mobDest" class="input-field" type="text" placeholder="Ex: Liberté 6…"/></div>
   <div class="quick-grid">${[100,150,200,250,300,400,500,1000].map(a=>`<button class="quick-btn" onclick="document.getElementById('mobAmt').value=${a};mobUpdate()">${a}</button>`).join('')}</div>
   <div class="input-wrap"><label class="input-label">Prix du ticket (FCFA) *</label><input id="mobAmt" class="input-field" type="number" inputmode="numeric" min="50" placeholder="ex: 200" oninput="mobUpdate()"/></div>
@@ -5415,10 +5479,19 @@ window.confirmMobileSale=async()=>{
       await updateDoc(doc(db,'users',S.uid),{payNumber:num,payOp:op});
       S.profile.payNumber=num;S.profile.payOp=op;
     }
+    let paxUid='',paxName='';
+    let paxId=(document.getElementById('mobPax')?.value||'').trim().toUpperCase().replace(/\s+/g,'');
+    if(paxId){
+      if(!paxId.startsWith('TP-'))paxId='TP-'+paxId;
+      const wS=await getDoc(doc(db,'wallets',paxId));
+      if(!wS.exists()||wS.data().uid===S.uid){loader('',false);if(btn)btn.disabled=false;notify('⚠️','Identifiant inconnu',"Aucun compte TataPay avec cet identifiant. Corrigez-le ou laissez vide.");return;}
+      paxUid=wS.data().uid;
+      const pS=await getDoc(doc(db,'users',paxUid));paxName=pS.exists()?(pS.data().name||''):'';
+    }
     const now=new Date();
     const sn=`${(S.profile.walletId||'').replace('TP-','')}*M${Math.floor(1000+Math.random()*9000)}`;
-    const ticketBase={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from:'—',to:dest,section:0,price:amt,method:op,passengerId:'MOBILE',passengerUid:'',passenger:'Client '+(op==='orange'?'Orange Money':'Wave'),date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),sn};
-    const ticket=await commitMobileSale(ticketBase,op);
+    const ticketBase={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from:'—',to:dest,section:0,price:amt,method:op,passengerId:paxUid?paxId:'MOBILE',passengerUid:paxUid,passenger:paxName||('Client '+(op==='orange'?'Orange Money':'Wave')),date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),sn};
+    const ticket=await commitMobileSale(ticketBase,op,paxUid);
     loader('',false);
     document.getElementById('mobPanelEl')?.remove();
     refreshRecvStats();loadRecvTickets();
@@ -5533,6 +5606,14 @@ window.confirmScan=async()=>{
   if(!currentScanReq)return;const req=currentScanReq;loader('Validation ticket…');
   try{
     const now=new Date();
+    if(req.payMode==='mobile'){
+      const op=req.operator==='orange'?'orange':'wave';
+      const tb={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from:req.from,to:req.to,section:req.section,price:req.price,method:op,passengerId:req.passengerId,passengerUid:req.paxUid,passenger:req.passengerName,date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR'),sn:`${req.passengerId.replace('TP-','')}*M${Math.floor(1000+Math.random()*9000)}`};
+      const tk=await commitMobileSale(tb,op,req.paxUid,req.id);
+      loader('',false);document.getElementById('scanPanelEl')?.remove();currentScanReq=null;refreshRecvStats();loadRecvTickets();showTicketData(tk);
+      notify('📲','Paiement reçu !',fmt(req.price)+' F · service TataPay '+fmt(calcCommission(req.price))+' F à verser');
+      return;
+    }
     const sn=`${req.passengerId.replace('TP-','')}*R${Math.floor(1000+Math.random()*9000)}`;
     const ticketBase={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from:req.from,to:req.to,section:req.section,price:req.price,method:'cash',passengerId:req.passengerId,passengerUid:req.paxUid,passenger:req.passengerName,date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR'),sn};
     const ticket=await commitTicketSale(req.paxUid,req.price,ticketBase,{pendingId:req.id});
@@ -5544,11 +5625,20 @@ function attachPendingListener(){const q=query(collection(db,'pending'),where('b
 function attachNotifListener(){const q=query(collection(db,'notifications'),where('toUid','==',S.uid),where('read','==',false));unsubNotif=onSnapshot(q,snap=>{const n=snap.docs.length;const badge=document.getElementById('bellBadge');if(badge){badge.textContent=n;badge.className='bell-badge'+(n>0?' show':'');}snap.docs.forEach(d=>{const data=d.data();showRecvToast(data.type,data);updateDoc(doc(db,'notifications',d.id),{read:true});});});}
 function playDescendreSound(){try{const ctx=_getCtx();[[0,880,.18],[.2,1100,.18],[.4,1320,.28]].forEach(([s,f,d])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,ctx.currentTime+s);g.gain.linearRampToValueAtTime(.5,ctx.currentTime+s+.02);g.gain.linearRampToValueAtTime(0,ctx.currentTime+s+d);o.start(ctx.currentTime+s);o.stop(ctx.currentTime+s+d+.05);});}catch(e){}}
 function showRecvToast(type,data){const stack=document.getElementById('recvToastStack');const div=document.createElement('div');div.className='recv-toast';let icon='🔔',title='Notification',body='',color='var(--orange)';if(type==='descendre'){icon='🛑';title='Passager veut descendre !';body=`${data.passenger||'—'} · ${data.from||''}→${data.to||''}`;color='#DF0024';playDescendreSound();}else if(type==='ticket_request'){icon='🎫';title='Nouvelle demande ticket';body=`${data.passenger||'—'} · ${data.price||0} FCFA`;}div.innerHTML=`<button onclick="this.closest('.recv-toast').remove()" style="position:absolute;top:8px;right:8px;background:none;border:none;cursor:pointer;color:#888;font-size:14px;">✕</button><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:18px;">${icon}</span><div style="font-weight:900;font-size:13px;color:${color};">${title}</div></div><div style="font-size:12px;color:#ccc;line-height:1.5;font-family:'JetBrains Mono',monospace;">${body}</div>`;stack.appendChild(div);const bell=document.getElementById('bellIcon');if(bell){bell.classList.remove('bell-anim');void bell.offsetWidth;bell.classList.add('bell-anim');}setTimeout(()=>{div.classList.add('out');setTimeout(()=>div.remove(),300);},type==='descendre'?8000:5000);}
-function renderPendingList(items){const cont=document.getElementById('recvPending');if(!items.length){cont.innerHTML='<div style="text-align:center;color:#555;padding:16px 0;font-size:13px;">Aucune demande en attente.</div>';return;}cont.innerHTML=items.map(req=>`<div style="background:#FFD10010;border:1px solid #FFD10044;border-radius:18px;padding:14px 16px;margin-bottom:12px;"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><div style="font-size:28px;">⏳</div><div style="flex:1;"><div style="font-weight:900;font-size:14px;">${_escH(req.passengerName||'Passager')}</div><div style="color:#888;font-size:11px;font-family:'JetBrains Mono',monospace;">${_escH(req.from)}→${_escH(req.to)} · S${req.section}</div></div><div style="font-weight:900;font-size:18px;color:var(--y);">${req.price} F</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button onclick="recvRejectTicket('${req.id}')" style="background:linear-gradient(135deg,#DF0024,#B71C1C);border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">✗ Annuler</button><button onclick="recvConfirmTicket('${req.id}','${req.passengerUid}','${req.passengerId}','${_escH(req.passengerName)}','${_escH(req.from)}','${_escH(req.to)}','${req.section}',${req.price},'${req.busUid||S.uid}')" style="background:linear-gradient(135deg,var(--g),var(--gd));border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">✅ Confirmer</button></div></div>`).join('');}
+function renderPendingList(items){const cont=document.getElementById('recvPending');if(!items.length){cont.innerHTML='<div style="text-align:center;color:#555;padding:16px 0;font-size:13px;">Aucune demande en attente.</div>';return;}cont.innerHTML=items.map(req=>`<div style="background:#FFD10010;border:1px solid #FFD10044;border-radius:18px;padding:14px 16px;margin-bottom:12px;"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><div style="font-size:28px;">⏳</div><div style="flex:1;"><div style="font-weight:900;font-size:14px;">${_escH(req.passengerName||'Passager')}</div><div style="color:#888;font-size:11px;font-family:'JetBrains Mono',monospace;">${_escH(req.from)}→${_escH(req.to)} · S${req.section}</div>${req.payMode==='mobile'?`<div style="color:#1DA1F2;font-size:12px;font-weight:800;margin-top:4px;">📲 Dit avoir payé ${fmt(req.clientPaid||req.price)} F par ${req.operator==='orange'?'Orange Money':'Wave'} — vérifiez votre téléphone</div>`:''}</div><div style="font-weight:900;font-size:18px;color:var(--y);">${req.price} F</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button onclick="recvRejectTicket('${req.id}')" style="background:linear-gradient(135deg,#DF0024,#B71C1C);border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">✗ Annuler</button><button onclick="recvConfirmTicket('${req.id}','${req.passengerUid}','${req.passengerId}','${_escH(req.passengerName)}','${_escH(req.from)}','${_escH(req.to)}','${req.section}',${req.price},'${req.busUid||S.uid}')" style="background:linear-gradient(135deg,var(--g),var(--gd));border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">${req.payMode==='mobile'?'✅ Paiement reçu':'✅ Confirmer'}</button></div></div>`).join('');}
 window.recvConfirmTicket=async(pendingId,paxUid,passengerId,passengerName,from,to,section,price,busUid)=>{
   price=parseInt(price);section=parseInt(section);loader('Validation…');
   try{
     const now=new Date();
+    const _pd=await getDoc(doc(db,'pending',pendingId));
+    if(_pd.exists()&&_pd.data().payMode==='mobile'){
+      const op=_pd.data().operator==='orange'?'orange':'wave';
+      const tb={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from,to,section,price,method:op,passengerId,passengerUid:paxUid,passenger:passengerName,date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR'),sn:`${passengerId.replace('TP-','')}*M${Math.floor(1000+Math.random()*9000)}`};
+      const tk=await commitMobileSale(tb,op,paxUid,pendingId);
+      loader('',false);refreshRecvStats();loadRecvTickets();showTicketData(tk);
+      notify('📲','Paiement reçu !',fmt(price)+' F · service TataPay '+fmt(calcCommission(price))+' F à verser');
+      return;
+    }
     const sn=`${passengerId.replace('TP-','')}*R${Math.floor(1000+Math.random()*9000)}`;
     const ticketBase={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from,to,section,price,method:'cash',passengerId,passengerUid:paxUid,passenger:passengerName,date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR'),sn};
     const ticket=await commitTicketSale(paxUid,price,ticketBase,{pendingId});
@@ -5976,7 +6066,7 @@ if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_c
 let scanCanvas=null,scanCtx=null,scanHintTimer=null,scanStartTs=0;
 window.openCamera=async(mode)=>{
   S.camMode=mode;S.scanning=false;
-   const labels={bus:'Scanner QR Bus ou Ticket',recv:'Scanner Passager',friend:'Scanner Ami 📷','wallet-scan':'Scanner Wallet',ticket:'Scanner mon Ticket'};
+   const labels={bus:'Scanner QR Bus ou Ticket',recv:'Scanner Passager',friend:'Scanner Ami 📷','wallet-scan':'Scanner Wallet','mobpax':'Scanner le QR du client',ticket:'Scanner mon Ticket'};
   document.getElementById('camTitle').textContent=labels[mode]||'Scanner QR';
   document.getElementById('camError').style.display='none';
   document.getElementById('manualPanel')?.remove();
@@ -5994,10 +6084,10 @@ function showManualPanel(){document.getElementById('manualPanel')?.remove();cons
 window.submitManual=()=>{const v=document.getElementById('manualQrInput')?.value.trim();if(v)handleQR(v);};
 function scanLoop(){if(!S.scanning)return;const video=document.getElementById('cameraVideo');if(video.readyState!==video.HAVE_ENOUGH_DATA){requestAnimationFrame(scanLoop);return;}if(detector){detector.detect(video).then(codes=>{if(codes?.length){handleQR(codes[0].rawValue);return;}scanWithJsQR(video);}).catch(()=>scanWithJsQR(video));}else{scanWithJsQR(video);}}
 function scanWithJsQR(video){if(!S.scanning)return;if(typeof jsQR==='function'){const w=video.videoWidth,h=video.videoHeight;if(w&&h){scanCanvas.width=w;scanCanvas.height=h;scanCtx.drawImage(video,0,0,w,h);try{const img=scanCtx.getImageData(0,0,w,h);const code=jsQR(img.data,w,h,{inversionAttempts:'dontInvert'});if(code?.data){handleQR(code.data);return;}}catch(e){}}}requestAnimationFrame(scanLoop);}
-window.stopCamera=()=>{S.scanning=false;if(scanHintTimer){clearTimeout(scanHintTimer);scanHintTimer=null;}document.getElementById('cameraScreen').classList.remove('open');document.getElementById('manualPanel')?.remove();if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null;}};
+window.stopCamera=()=>{const _mp=document.getElementById('mobPanelEl');if(_mp)_mp.style.display='';S.scanning=false;if(scanHintTimer){clearTimeout(scanHintTimer);scanHintTimer=null;}document.getElementById('cameraScreen').classList.remove('open');document.getElementById('manualPanel')?.remove();if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null;}};
 window.flipCamera=async()=>{S.facing=S.facing==='environment'?'user':'environment';if(S.stream)S.stream.getTracks().forEach(t=>t.stop());await window.openCamera(S.camMode);};
 function handleQR(raw){stopCamera();raw=(raw||'').trim();
-  const ticketM=raw.match(/tatapay:\/\/ticket\/(.+)/i);if(ticketM){if(document.getElementById('modalTicketFlow')?.style.display==='flex')closeModal('modalTicketFlow');importTicketFromQR(ticketM[1]);return;}const walletM=raw.match(/tatapay:\/\/wallet\/([A-Za-z0-9-]+)/i);const busM=raw.match(/tatapay:\/\/bus\/([A-Za-z0-9-]+)/i);const walletId=walletM?walletM[1]:(/^TP-/i.test(raw)?raw.toUpperCase():null);const busId=busM?busM[1]:(/^RV-/i.test(raw)?raw.toUpperCase():null);const balM=raw.match(/[?&]bal=(\d+)/);const tM=raw.match(/[?&]t=(\d+)/);const uidM=raw.match(/[?&]uid=([A-Za-z0-9]+)/);const qrBal=balM?parseInt(balM[1],10):null;const qrTs=tM?parseInt(tM[1],10):null;const qrUid=uidM?uidM[1]:null;if(S.camMode==='ticket'&&!ticketM){notify('❌','QR invalide','Ce n\'est pas un QR de ticket.');return;}if(S.camMode==='bus'){if(!busId){notify('❌','QR invalide','Ce n\'est ni un QR de bus, ni un ticket TataPay.');return;}if(document.getElementById('modalTicketFlow').style.display!=='flex')openTicketFlow();setTimeout(()=>loadBusInFlow(busId),100);}else if(S.camMode==='recv'){if(!walletId){notify('❌','QR invalide','Ce n\'est pas un wallet passager.');return;}window.showScanPanel(walletId,qrBal,qrTs,qrUid);}else if(S.camMode==='wallet-scan'){if(!walletId){notify('❌','QR invalide','Wallet introuvable.');return;}document.getElementById('rcWalletId').value=walletId;openModal('modalRecvCharge');notify('📷','Wallet scanné',walletId);}else if(S.camMode==='friend'){if(!walletId){notify('❌','QR invalide','Ce n\'est pas un wallet TataPay.');return;}if(walletId===S.profile?.walletId){notify('⚠️','Erreur','C\'est votre propre wallet !');return;}setFriend(walletId,walletId);openModal('modalSend');notify('📷','Ami scanné',walletId);}}
+  const ticketM=raw.match(/tatapay:\/\/ticket\/(.+)/i);if(ticketM){if(document.getElementById('modalTicketFlow')?.style.display==='flex')closeModal('modalTicketFlow');importTicketFromQR(ticketM[1]);return;}const walletM=raw.match(/tatapay:\/\/wallet\/([A-Za-z0-9-]+)/i);const busM=raw.match(/tatapay:\/\/bus\/([A-Za-z0-9-]+)/i);const walletId=walletM?walletM[1]:(/^TP-/i.test(raw)?raw.toUpperCase():null);const busId=busM?busM[1]:(/^RV-/i.test(raw)?raw.toUpperCase():null);const balM=raw.match(/[?&]bal=(\d+)/);const tM=raw.match(/[?&]t=(\d+)/);const uidM=raw.match(/[?&]uid=([A-Za-z0-9]+)/);const qrBal=balM?parseInt(balM[1],10):null;const qrTs=tM?parseInt(tM[1],10):null;const qrUid=uidM?uidM[1]:null;if(S.camMode==='ticket'&&!ticketM){notify('❌','QR invalide','Ce n\'est pas un QR de ticket.');return;}if(S.camMode==='bus'){if(!busId){notify('❌','QR invalide','Ce n\'est ni un QR de bus, ni un ticket TataPay.');return;}if(document.getElementById('modalTicketFlow').style.display!=='flex')openTicketFlow();setTimeout(()=>loadBusInFlow(busId),100);}else if(S.camMode==='recv'){if(!walletId){notify('❌','QR invalide','Ce n\'est pas un wallet passager.');return;}window.showScanPanel(walletId,qrBal,qrTs,qrUid);}else if(S.camMode==='wallet-scan'){if(!walletId){notify('❌','QR invalide','Wallet introuvable.');return;}document.getElementById('rcWalletId').value=walletId;openModal('modalRecvCharge');notify('📷','Wallet scanné',walletId);}else if(S.camMode==='mobpax'){if(!walletId){notify('❌','QR invalide','Ce n\'est pas le QR d\'un client TataPay.');return;}const mp=document.getElementById('mobPax');if(mp)mp.value=walletId;const mi=document.getElementById('mobPaxInfo');if(mi){mi.textContent='✅ Client scanné : '+walletId;mi.style.display='block';}notify('📷','Client scanné',walletId);}else if(S.camMode==='friend'){if(!walletId){notify('❌','QR invalide','Ce n\'est pas un wallet TataPay.');return;}if(walletId===S.profile?.walletId){notify('⚠️','Erreur','C\'est votre propre wallet !');return;}setFriend(walletId,walletId);openModal('modalSend');notify('📷','Ami scanné',walletId);}}
 
 // ── Bluetooth receveur (optionnel) : n'affecte aucune fonction existante ──
 // Le site ne peut pas allumer le Bluetooth du téléphone : il ouvre la liste des
