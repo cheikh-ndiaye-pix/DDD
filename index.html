@@ -5506,20 +5506,27 @@ window.confirmMobileSale=async()=>{
     notify('📲','Enregistré !',fmt(amt)+' F · service TataPay '+fmt(calcCommission(amt))+' F à verser');
   }catch(e){loader('',false);if(btn)btn.disabled=false;notify('❌','Erreur',e.message);}
 };
-async function getCashToday(){
-  const q=query(collection(db,'tickets'),where('busUid','==',S.uid),where('payMode','==','especes'),where('date','==',new Date().toLocaleDateString('fr-FR')));
-  const snap=await getDocs(q);
-  const tot=snap.docs.reduce((a,d)=>a+(d.data().price||0),0);
-  S.cashTodayTotal=tot;
-  return{tot,count:snap.size};
+// Chiffres de l'écran receveur : les tickets d'aujourd'hui faits APRÈS le dernier « Verser ».
+async function getRecvToday(){
+  const jour=new Date().toLocaleDateString('fr-FR');
+  const [tk,vs]=await Promise.all([
+    getDocs(query(collection(db,'tickets'),where('busUid','==',S.uid),where('ts','>=',new Date(new Date().setHours(0,0,0,0))),orderBy('ts','desc'))),
+    getDocs(query(collection(db,'versements'),where('receiverUid','==',S.uid),where('date','==',jour)))
+  ]);
+  const ms=d=>d.data({serverTimestamps:'estimate'}).ts?.toMillis?.()??Date.now();
+  const depuis=Math.max(0,...vs.docs.filter(d=>d.data().mode==='wallet').map(ms));
+  const r={tot:0,n:0,cash:0,cashN:0};
+  tk.docs.filter(d=>ms(d)>depuis).forEach(d=>{const t=d.data(),p=t.price||0;r.tot+=p;r.n++;if(t.payMode==='especes'){r.cash+=p;r.cashN++;}});
+  return r;
 }
 function renderCashBox(){
   const el=document.getElementById('recvCashToday');if(!el||S.role!=='receiver')return;
-  {const cash=S.cashTodayTotal||0,cashN=S.cashTodayCount||0,today=S.profile?.today||0,cnt=S.profile?.count||0;
+  {const cash=S.cashTodayTotal||0,cashN=S.cashTodayCount||0,today=S.dayTotal||0,cnt=S.dayCount||0;
    const dig=Math.max(0,today-cash),digN=Math.max(0,cnt-cashN);
    const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
    set('recvDigitalAmt',fmt(dig)+' F');set('recvDigitalN',digN+' ticket'+(digN>1?'s':''));
-   set('recvCashAmt',fmt(cash)+' F');set('recvCashN',cashN+' ticket'+(cashN>1?'s':''));}
+   set('recvTotalToday',fmt(today)+' F');set('recvTicketCount',cnt);
+    set('recvCashAmt',fmt(cash)+' F');set('recvCashN',cashN+' ticket'+(cashN>1?'s':''));}
   const due=Math.max(0,S.profile?.cashDue||0),pend=Math.max(0,S.profile?.cashPending||0),free=Math.max(0,due-pend);
   const tot=S.cashTodayTotal||0,n=S.cashTodayCount||0,tdue=Math.max(0,S.profile?.tatapayDue||0);
   el.style.display=(tot>0||due>0||tdue>0)?'block':'none';
@@ -5530,11 +5537,10 @@ function renderCashBox(){
 async function refreshCashToday(){
   const el=document.getElementById('recvCashToday');if(!el||S.role!=='receiver')return;
   try{
-    const {tot,count}=await getCashToday();
-    const snap={size:count};
-    S.cashTodayCount=count;S.cashTodayTotal=tot;
+    const r=await getRecvToday();
+    S.dayTotal=r.tot;S.dayCount=r.n;S.cashTodayTotal=r.cash;S.cashTodayCount=r.cashN;
     renderCashBox();
-  }catch(e){console.warn('[cashToday]',e);}
+  }catch(e){console.warn('[recvToday]',e);}
 }
 function setPrintPage(css){let st=document.getElementById('printPageStyle');if(!st){st=document.createElement('style');st.id='printPageStyle';document.head.appendChild(st);}st.textContent=css;}
 window.addEventListener('afterprint',()=>{document.body.classList.remove('print-qr');document.getElementById('printPageStyle')?.remove();});
@@ -5686,7 +5692,7 @@ window.recvToggleGeo=()=>{
   btn.textContent='🛑 Arrêter le partage GPS';btn.style.background='linear-gradient(135deg,#DF0024,#B71C1C)';
   notify('📡','GPS','Partage de position démarré. Les passagers pourront suivre votre bus.');
 };
-async function refreshRecvStats(){if(S.role!=='receiver')return;const snap=await getDoc(doc(db,'users',S.uid));if(!snap.exists())return;const u=snap.data();S.profile={...S.profile,...u};document.getElementById('recvTotalToday').textContent=fmt(u.today||0)+' F';document.getElementById('recvTicketCount').textContent=u.count||0;const rb=document.getElementById('recvBalance');if(rb)rb.textContent=fmt(u.balance||0);refreshCashToday();}
+async function refreshRecvStats(){if(S.role!=='receiver')return;const snap=await getDoc(doc(db,'users',S.uid));if(!snap.exists())return;const u=snap.data();S.profile={...S.profile,...u};const rb=document.getElementById('recvBalance');if(rb)rb.textContent=fmt(u.balance||0);refreshCashToday();}
 async function loadRecvTickets(){const q=query(collection(db,'tickets'),where('busUid','==',S.uid),orderBy('ts','desc'),limit(10));const snap=await getDocs(q);const cont=document.getElementById('recvTicketsList');if(snap.empty){cont.innerHTML='<div style="text-align:center;padding:48px 20px;color:#555;">Aucun ticket émis.</div>';return;}cont.innerHTML=snap.docs.map(d=>{const t=d.data();return`<div onclick='showTicketData(${JSON.stringify(t).replace(/'/g,"&#39;")})' style="cursor:pointer;margin-bottom:14px;"><div class="ticket-thermal"><div class="t-header">🚌 TATAPAY</div><div style="font-size:11px;line-height:1.9;">GIE:${_escH(t.gie)} = ${_escH(t.vehicle)} = Ligne:${_escH(t.ligne)}<br>Trajet: ${_escH(t.from)}-->${_escH(t.to)}<br>Section: ${t.section} == Prix: ${t.price} FCFA<br>Date: ${t.date} ${t.time||''}</div><div class="t-sn">SN: ${t.sn} == Zone:${_escH(t.zone)}${t.payMode==='especes'?' · 💵 ESPÈCES':''}</div></div></div>`;}).join('');}
 async function loadPassHomeTx(){if(S.role!=='passenger')return;const q=query(collection(db,'users',S.uid,'history'),orderBy('ts','desc'),limit(4));const snap=await getDocs(q);const cont=document.getElementById('passHomeTx');if(snap.empty){cont.innerHTML='<div style="color:#555;text-align:center;padding:16px 0;">Aucune transaction.</div>';return;}cont.innerHTML=snap.docs.map(d=>txRow(d.data())).join('');}
 async function loadPassHistory(){if(S.role!=='passenger')return;const q=query(collection(db,'users',S.uid,'history'),orderBy('ts','desc'),limit(50));const snap=await getDocs(q);const cont=document.getElementById('passHistory');if(snap.empty){cont.innerHTML='<div style="color:#555;text-align:center;padding:40px 0;">Aucune transaction.</div>';return;}let tkCount=0;const docs=snap.docs.map(d=>d.data()).filter(h=>{if(h.type==='ticket'){tkCount++;return tkCount<=10;}return true;});cont.innerHTML=docs.map(h=>txRow(h)).join('');}
