@@ -1155,7 +1155,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
       <div id="aiResult" style="display:none;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.5;font-weight:700;"></div>
       <div id="destList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;"></div>
       <div style="background:#ffffff0a;border-radius:12px;padding:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;"><div style="color:#888;font-size:13px;">À payer</div><div style="font-weight:900;font-size:22px;color:var(--y);" id="ticketPriceDisplay">— FCFA</div></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><button class="btn btn-secondary" onclick="resetFlow()">← Retour</button><button class="btn btn-primary" id="btnPayTicket" onclick="goPay()" disabled>Payer →</button></div>
+      <div style="display:grid;grid-template-columns:1fr;gap:10px;"><button class="btn btn-secondary" onclick="resetFlow()">← Retour</button><button class="btn btn-primary" id="btnPayTicket" onclick="goPay()" disabled style="display:none;">Payer →</button></div>
       <button class="btn btn-full" id="btnPayMobile" onclick="goPayMobile()" disabled style="margin-top:10px;background:linear-gradient(135deg,#1DA1F2,#FF6B00);color:#fff;border:none;">📲 Payer avec Wave / Orange Money</button>
     </div>
     <div id="ticketStep3" style="display:none;">
