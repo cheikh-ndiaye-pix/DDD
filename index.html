@@ -1965,7 +1965,7 @@ onAuthStateChanged(auth,user=>{
   else{loader('',false);if(_deepLink){applyDeepLink();}else{goAuth('login','passenger');}}
 });
 
-function detachListeners(){[unsubPending,unsubNotif,unsubBalance,unsubRecvBalance,unsubAdmin,unsubChProfile,unsubChReceiver,unsubChTickets,unsubChNotif,unsubChVersements,unsubChCandidatures,unsubChPendingVers,unsubBusLoc,unsubChOwnerBalance,unsubDirOwnersA,unsubPassNotif].forEach(u=>{if(u){try{u();}catch(e){}}});unsubPending=unsubNotif=unsubBalance=unsubRecvBalance=unsubAdmin=unsubChProfile=unsubChReceiver=unsubChTickets=unsubChNotif=unsubChVersements=unsubChCandidatures=unsubChPendingVers=unsubBusLoc=unsubChOwnerBalance=unsubDirOwnersA=unsubPassNotif=null;Object.keys(dirOwnersLocUnsubs).forEach(uid=>{try{dirOwnersLocUnsubs[uid]();}catch(e){}delete dirOwnersLocUnsubs[uid];});if(S.rgUnsub){try{S.rgUnsub();}catch(e){}S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}if(chRevChartInst){chRevChartInst.destroy();chRevChartInst=null;}if(chPerfChartInst){chPerfChartInst.destroy();chPerfChartInst=null;}if(chRecvPerfChartInst){chRecvPerfChartInst.destroy();chRecvPerfChartInst=null;}if(chGeoWatchId!=null){try{navigator.geolocation.clearWatch(chGeoWatchId);}catch(e){}chGeoWatchId=null;}if(recvGeoWatchId!=null){try{navigator.geolocation.clearWatch(recvGeoWatchId);}catch(e){}recvGeoWatchId=null;}if(chMap){try{chMap.remove();}catch(e){}chMap=null;chMapMarker=null;}resetTrackBus();}
+function detachListeners(){stopRecvJour();[unsubPending,unsubNotif,unsubBalance,unsubRecvBalance,unsubAdmin,unsubChProfile,unsubChReceiver,unsubChTickets,unsubChNotif,unsubChVersements,unsubChCandidatures,unsubChPendingVers,unsubBusLoc,unsubChOwnerBalance,unsubDirOwnersA,unsubPassNotif].forEach(u=>{if(u){try{u();}catch(e){}}});unsubPending=unsubNotif=unsubBalance=unsubRecvBalance=unsubAdmin=unsubChProfile=unsubChReceiver=unsubChTickets=unsubChNotif=unsubChVersements=unsubChCandidatures=unsubChPendingVers=unsubBusLoc=unsubChOwnerBalance=unsubDirOwnersA=unsubPassNotif=null;Object.keys(dirOwnersLocUnsubs).forEach(uid=>{try{dirOwnersLocUnsubs[uid]();}catch(e){}delete dirOwnersLocUnsubs[uid];});if(S.rgUnsub){try{S.rgUnsub();}catch(e){}S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}if(chRevChartInst){chRevChartInst.destroy();chRevChartInst=null;}if(chPerfChartInst){chPerfChartInst.destroy();chPerfChartInst=null;}if(chRecvPerfChartInst){chRecvPerfChartInst.destroy();chRecvPerfChartInst=null;}if(chGeoWatchId!=null){try{navigator.geolocation.clearWatch(chGeoWatchId);}catch(e){}chGeoWatchId=null;}if(recvGeoWatchId!=null){try{navigator.geolocation.clearWatch(recvGeoWatchId);}catch(e){}recvGeoWatchId=null;}if(chMap){try{chMap.remove();}catch(e){}chMap=null;chMapMarker=null;}resetTrackBus();}
 
 // QR wallet du passager avec solde + horodatage intégrés : permet à N'IMPORTE QUEL
 // receveur (même hors-ligne et même s'il n'a jamais vu ce passager) de lire un solde
@@ -5506,18 +5506,26 @@ window.confirmMobileSale=async()=>{
     notify('📲','Enregistré !',fmt(amt)+' F · service TataPay '+fmt(calcCommission(amt))+' F à verser');
   }catch(e){loader('',false);if(btn)btn.disabled=false;notify('❌','Erreur',e.message);}
 };
-// Chiffres de l'écran receveur : les tickets d'aujourd'hui faits APRÈS le dernier « Verser ».
-async function getRecvToday(){
-  const jour=new Date().toLocaleDateString('fr-FR');
-  const [tk,vs]=await Promise.all([
-    getDocs(query(collection(db,'tickets'),where('busUid','==',S.uid),where('ts','>=',new Date(new Date().setHours(0,0,0,0))),orderBy('ts','desc'))),
-    getDocs(query(collection(db,'versements'),where('receiverUid','==',S.uid),where('date','==',jour)))
-  ]);
+// Chiffres de l'écran receveur : tickets d'aujourd'hui faits APRÈS le dernier « Verser ».
+// Écoute en direct : chaque nouvelle vente met l'écran à jour toute seule.
+let unsubJourT=null,unsubJourV=null,jourTickets=[],jourVers=[],jourUid=null;
+function stopRecvJour(){if(unsubJourT)unsubJourT();if(unsubJourV)unsubJourV();unsubJourT=unsubJourV=null;jourUid=null;jourTickets=[];jourVers=[];S.dayTotal=S.dayCount=S.cashTodayTotal=S.cashTodayCount=0;}
+function calculRecvJour(){
   const ms=d=>d.data({serverTimestamps:'estimate'}).ts?.toMillis?.()??Date.now();
-  const depuis=Math.max(0,...vs.docs.filter(d=>d.data().mode==='wallet').map(ms));
-  const r={tot:0,n:0,cash:0,cashN:0};
-  tk.docs.filter(d=>ms(d)>depuis).forEach(d=>{const t=d.data(),p=t.price||0;r.tot+=p;r.n++;if(t.payMode==='especes'){r.cash+=p;r.cashN++;}});
-  return r;
+  const debut=new Date().setHours(0,0,0,0);
+  const depuis=Math.max(0,...jourVers.filter(d=>d.data().mode==='wallet').map(ms));
+  let tot=0,n=0,cash=0,cashN=0;
+  jourTickets.filter(d=>ms(d)>=debut&&ms(d)>depuis).forEach(d=>{const t=d.data(),p=Number(t.price)||0;tot+=p;n++;if(t.payMode==='especes'){cash+=p;cashN++;}});
+  S.dayTotal=tot;S.dayCount=n;S.cashTodayTotal=cash;S.cashTodayCount=cashN;
+  renderCashBox();
+}
+function refreshCashToday(){
+  if(S.role!=='receiver')return;
+  if(jourUid===S.uid&&unsubJourT&&unsubJourV){calculRecvJour();return;}
+  stopRecvJour();jourUid=S.uid;
+  const erreur=e=>{console.warn('[recvJour]',e);stopRecvJour();notify('❌','Erreur compteurs',e.message);};
+  unsubJourT=onSnapshot(query(collection(db,'tickets'),where('busUid','==',S.uid),orderBy('ts','desc'),limit(1000)),sn=>{jourTickets=sn.docs;calculRecvJour();},erreur);
+  unsubJourV=onSnapshot(query(collection(db,'versements'),where('receiverUid','==',S.uid)),sn=>{jourVers=sn.docs;calculRecvJour();},erreur);
 }
 function renderCashBox(){
   const el=document.getElementById('recvCashToday');if(!el||S.role!=='receiver')return;
@@ -5533,14 +5541,6 @@ function renderCashBox(){
   el.innerHTML=`<div>À remettre à Dakar Dem Dikk : <strong style="font-size:16px;">${fmt(due)} F</strong>${pend>0?` <span style="color:#FF6B00;">(dont ${fmt(pend)} F en attente de confirmation)</span>`:''}</div>
   ${tdue>0?`<div style="margin-top:6px;">📲 Service TataPay à verser (Wave/Orange) : <strong style="font-size:16px;">${fmt(tdue)} F</strong></div>`:''}
 `;
-}
-async function refreshCashToday(){
-  const el=document.getElementById('recvCashToday');if(!el||S.role!=='receiver')return;
-  try{
-    const r=await getRecvToday();
-    S.dayTotal=r.tot;S.dayCount=r.n;S.cashTodayTotal=r.cash;S.cashTodayCount=r.cashN;
-    renderCashBox();
-  }catch(e){console.warn('[recvToday]',e);}
 }
 function setPrintPage(css){let st=document.getElementById('printPageStyle');if(!st){st=document.createElement('style');st.id='printPageStyle';document.head.appendChild(st);}st.textContent=css;}
 window.addEventListener('afterprint',()=>{document.body.classList.remove('print-qr');document.getElementById('printPageStyle')?.remove();});
