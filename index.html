@@ -499,8 +499,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
           <div style="display:flex;justify-content:center;margin-bottom:18px;"><div id="passQRWrap"></div></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <button onclick="openTicketFlow()" style="background:linear-gradient(160deg,#6d28d9,#3b0764);border:2px solid #a78bfa66;border-radius:16px;padding:14px 6px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;color:#fff;font-weight:900;font-size:11px;font-family:'Space Grotesk',sans-serif;"><div style="font-size:22px;">🎫</div>Acheter Ticket</button>
-            <button onclick="openSend()" style="background:linear-gradient(160deg,#059669,#065f46);border:2px solid #34d39966;border-radius:16px;padding:14px 6px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;color:#fff;font-weight:900;font-size:11px;font-family:'Space Grotesk',sans-serif;"><div style="font-size:22px;">📷</div>Scan Ami</button>
-            <button onclick="demandDescendre()" style="grid-column:1/-1;justify-self:center;width:calc((100% - 10px)/2);background:linear-gradient(160deg,#DF0024,#7f1d1d);border:2px solid #ff6b6b66;border-radius:16px;padding:14px 6px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;color:#fff;font-weight:900;font-size:11px;font-family:'Space Grotesk',sans-serif;"><div style="font-size:22px;">🛑</div>Descendre</button>
+            <button onclick="demandDescendre()" style="background:linear-gradient(160deg,#DF0024,#7f1d1d);border:2px solid #ff6b6b66;border-radius:16px;padding:14px 6px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;color:#fff;font-weight:900;font-size:11px;font-family:'Space Grotesk',sans-serif;"><div style="font-size:22px;">🛑</div>Descendre</button>
           </div>
         </div>
         <button onclick="openTrackBus();setTimeout(()=>document.getElementById('trackDestInput')?.focus(),400)" style="width:100%;background:linear-gradient(135deg,#7c3aed,#4c1d95);border:none;border-radius:16px;padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:12px;color:#fff;font-weight:900;font-size:13px;font-family:'Space Grotesk',sans-serif;margin-bottom:16px;">
@@ -585,7 +584,6 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
           <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#009A44 33%,#FDEF42 33% 66%,#DF0024 66%);"></div>
           <div style="font-size:11px;color:#FF6B0088;margin-bottom:4px;">Solde TataPay Receveur</div>
           <div style="color:var(--y);font-weight:900;font-size:32px;margin-bottom:14px;"><span id="recvBalance">0</span> <span style="font-size:14px;font-weight:700;color:#FDEF4288;">FCFA</span></div>
-          <button onclick="openWithdraw()" style="background:linear-gradient(135deg,#009A44,#007832);border:none;border-radius:14px;padding:13px 20px;cursor:pointer;display:flex;align-items:center;gap:10px;color:#fff;font-weight:900;font-size:14px;font-family:'Space Grotesk',sans-serif;width:100%;justify-content:center;"><span style="font-size:20px;">💸</span> Retirer mon argent</button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
           <div class="card" style="text-align:center;"><div style="color:#888;font-size:10px;text-transform:uppercase;">Recettes jour</div><div style="color:var(--g);font-weight:900;font-size:22px;margin-top:4px;" id="recvTotalToday">0 F</div></div>
@@ -702,7 +700,6 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         <div id="chOwnerWalletBox" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed #05966944;">
           <div style="font-size:11px;color:#05966988;margin-bottom:4px;">Solde wallet propriétaire</div>
           <div style="font-weight:900;font-size:24px;color:#FDEF42;margin-bottom:10px;"><span id="chOwnerBalance">0</span> <span style="font-size:12px;color:#05966988;">FCFA</span></div>
-          <button onclick="openOwnerWithdraw()" style="width:100%;background:linear-gradient(135deg,#FDEF42,#f59e0b);border:none;border-radius:14px;padding:13px;color:#0a0a0a;font-weight:900;font-size:14px;font-family:'Space Grotesk',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;"><span style="font-size:18px;">💸</span> Retirer mon argent via PayTech</button>
         </div>
       </div>
       <div class="ch-stat-grid">
@@ -1267,13 +1264,14 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <div class="modal-header"><div style="font-weight:900;font-size:18px;">📤 Verser à Dakar Dem Dikk</div><button class="modal-close" onclick="closeModal('modalRecvVersement')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
     <div class="modal-body">
       <div style="background:#7c3aed15;border:1px solid #7c3aed44;border-radius:14px;padding:14px;margin-bottom:14px;">
-        <div style="font-size:11px;color:#a78bfa;font-weight:800;margin-bottom:4px;">Recettes du jour</div>
+        <div style="font-size:11px;color:#a78bfa;font-weight:800;margin-bottom:4px;">Total à verser</div>
         <div style="font-weight:900;font-size:24px;color:#fff;"><span id="recvVersToday">0</span> FCFA</div>
         <div id="recvVersOwnerInfo" style="font-size:12px;color:#888;margin-top:6px;">Destinataire : <span id="recvVersOwnerName">Dakar Dem Dikk</span></div>
       </div>
-      <div class="input-wrap"><label class="input-label">Montant à verser (FCFA) *</label><input type="number" min="100" class="input-field" id="recvVersAmount" placeholder="ex: 25000"/></div>
+      <div id="recvVersDetail" style="background:#ffffff08;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.9;color:#ddd;"></div>
+      <div style="font-size:12px;color:#aaa;margin-bottom:12px;">Que ce soit en espèces ou en numérique, tout est versé d'un coup : vos compteurs repartent à 0.</div>
       <div class="input-wrap"><label class="input-label">Référence / Note</label><input class="input-field" id="recvVersNote" placeholder="ex: REF-OM-AB12C"/></div>
-      <button class="btn btn-purple btn-full" onclick="doRecvVersement()">📤 Confirmer le versement</button>
+      <button class="btn btn-purple btn-full" onclick="doRecvVersement()">📤 Tout verser (remise à 0)</button>
     </div>
   </div>
 </div>
@@ -3867,14 +3865,15 @@ function attachBusLocationListener(){
 }
 
 window.openRecvVersement=async()=>{
-  // Les espèces ne passent pas par le solde TataPay : on propose seulement la part numérique.
-  let cash=S.cashTodayTotal||0;
-  try{cash=(await getCashToday()).tot;}catch(e){}
-  const today=Math.max(0,(S.profile?.today||0)-cash);
+  // Un seul geste : tout ce que le receveur doit (solde numérique + espèces) est versé, puis les compteurs repartent à 0.
+  let me=S.profile||{};
+  try{const sn=await getDoc(doc(db,'users',S.uid));if(sn.exists())me=sn.data();}catch(e){}
+  const digital=Math.max(0,me.balance||0),cash=Math.max(0,me.cashDue||0),fee=Math.max(0,me.tatapayDue||0);
+  if(digital+cash+fee<=0){notify('ℹ️','Versement','Rien à verser pour le moment : vos compteurs sont à 0.');return;}
   const p=S.profile||{};
   const ownerUid=p.approvedOwnerUid||(p.linkedOwnerUids||[])[0]||'';
-  document.getElementById('recvVersToday').textContent=fmt(today);
-  document.getElementById('recvVersAmount').value=today>0?today:'';
+  document.getElementById('recvVersToday').textContent=fmt(digital+cash);
+  document.getElementById('recvVersDetail').innerHTML=`💵 Espèces à remettre : <strong>${fmt(cash)} F</strong><br>📲 Solde numérique : <strong>${fmt(digital)} F</strong>${fee>0?`<br>🟡 Service TataPay : <strong>${fmt(fee)} F</strong> (remis à 0 aussi)`:''}`;
   document.getElementById('recvVersNote').value='';
   let ownerName='Dakar Dem Dikk';
   if(ownerUid){try{const o=await getDoc(doc(db,'users',ownerUid));if(o.exists()){const od=o.data();ownerName=`${od.name||'—'} · ${od.company||od.gie||''}`;}}catch(e){}}
@@ -3882,38 +3881,38 @@ window.openRecvVersement=async()=>{
   openModal('modalRecvVersement');
 };
 window.doRecvVersement=async()=>{
-  const amount=parseInt(document.getElementById('recvVersAmount').value||'0',10);
+  const btn=document.querySelector('#modalRecvVersement .btn-purple');if(btn?.disabled)return;
   const mode='wallet';
   const note=(document.getElementById('recvVersNote').value||'').trim();
-  if(!amount||amount<100){notify('⚠️','Montant','Minimum 100 FCFA.');return;}
   const ownerUid=S.profile?.approvedOwnerUid||(S.profile?.linkedOwnerUids||[])[0]||'';
-  const bal=S.profile?.balance||0;
-  if(amount>bal){notify('⚠️','Solde insuffisant',`Votre solde est de ${fmt(bal)} FCFA.`);return;}
-  loader('Versement en cours…');
+  if(btn)btn.disabled=true;loader('Versement en cours…');
   try{
     const ref='VRS-'+Date.now().toString(36).toUpperCase();
     const date=new Date().toLocaleDateString('fr-FR');
-    // Transaction : débit receveur (+ crédit propriétaire si lié) + trace dans
-    // /versements, tout ou rien. Le document /versements sert d'ancrage pour
-    // que les règles vérifient que le montant versé == montant débité == montant
-    // crédité au propriétaire (cf. firestore.rules).
     const vRef=doc(collection(db,'versements'));
+    let tot={digital:0,cash:0,fee:0};
     await runTransaction(db,async(tx)=>{
       const meSnap=await tx.get(doc(db,'users',S.uid));
       const me=meSnap.data();
-      if((me.balance||0)<amount)throw new Error('Solde insuffisant.');
-      tx.update(doc(db,'users',S.uid),{balance:increment(-amount),opCol:'versements',opId:vRef.id});
-      tx.set(doc(collection(db,'users',S.uid,'history')),{type:'versement_out',label:'Versement Dakar Dem Dikk — '+ref,amount:-amount,ref,ts:serverTimestamp()});
-      if(ownerUid){
-        tx.update(doc(db,'users',ownerUid),{balance:increment(amount),opCol:'versements',opId:vRef.id});
-        tx.set(doc(collection(db,'users',ownerUid,'history')),{type:'versement_in',label:'Versement reçu de '+(S.profile?.name||'receveur'),amount,ref,ts:serverTimestamp()});
-        tx.set(doc(collection(db,'notifications')),{toUid:ownerUid,type:'versement_confirmed',fromUid:S.uid,receiverName:S.profile?.name||'',amount,ref,mode,read:false,ts:serverTimestamp()});
+      const digital=Math.max(0,me.balance||0),cash=Math.max(0,me.cashDue||0),fee=Math.max(0,me.tatapayDue||0),pend=Math.max(0,me.cashPending||0);
+      if(digital+cash+fee<=0)throw new Error('Rien à verser.');
+      tot={digital,cash,fee};
+      // Tout repart à 0 : solde numérique, espèces à remettre, espèces en attente, service TataPay.
+      tx.update(doc(db,'users',S.uid),{balance:increment(-digital),cashDue:increment(-cash),cashPending:increment(-pend),tatapayDue:increment(-fee),opCol:'versements',opId:vRef.id});
+      tx.set(doc(collection(db,'users',S.uid,'history')),{type:'versement_out',label:'Versement Dakar Dem Dikk — '+ref,amount:-(digital+cash),ref,ts:serverTimestamp()});
+      if(ownerUid&&digital>0){
+        tx.update(doc(db,'users',ownerUid),{balance:increment(digital),opCol:'versements',opId:vRef.id});
+        tx.set(doc(collection(db,'users',ownerUid,'history')),{type:'versement_in',label:'Versement reçu de '+(S.profile?.name||'receveur'),amount:digital,ref,ts:serverTimestamp()});
+        tx.set(doc(collection(db,'notifications')),{toUid:ownerUid,type:'versement_confirmed',fromUid:S.uid,receiverName:S.profile?.name||'',amount:digital+cash,ref,mode,read:false,ts:serverTimestamp()});
       }
-      tx.set(vRef,{amount,mode,note,ref,date,receiverUid:S.uid,receiverName:S.profile?.name||'',ownerUid:ownerUid||'',status:'confirmed',ts:serverTimestamp()});
+      // Trace complète : montant numérique, espèces et service TataPay remis à 0.
+      tx.set(vRef,{amount:digital,cash,tatapayFee:fee,total:digital+cash,mode,note,ref,date,receiverUid:S.uid,receiverName:S.profile?.name||'',ownerUid:ownerUid||'',status:'confirmed',ts:serverTimestamp()});
     });
     loader('',false);closeModal('modalRecvVersement');
-    notify('✅','Versement effectué',`${fmt(amount)} FCFA débités${ownerUid?' et crédités au chauffeur':''}.`);
-  }catch(e){loader('',false);notify('❌','Erreur',e.message);}
+    if(btn)btn.disabled=false;
+    notify('✅','Versement effectué',`${fmt(tot.digital+tot.cash)} FCFA versés. Vos compteurs sont à 0.`);
+    try{refreshRecvStats();refreshCashToday();}catch(e){}
+  }catch(e){loader('',false);if(btn)btn.disabled=false;notify('❌','Erreur',e.message);}
 };
 
 window.openOwnerWithdraw=()=>{
@@ -5209,7 +5208,7 @@ window.goPayMobile=()=>{
     <div style="font-size:36px;font-weight:900;color:#fff;margin:4px 0;">${fmt(total)} F</div>
     <div style="font-size:11px;color:#9bc;">${fmt(sec.price)} F ticket + ${fmt(fee)} F service TataPay</div>
   </div>
-  <div style="font-size:13px;line-height:1.8;color:#ddd;margin-bottom:12px;">1. Ouvrez <strong>${opName}</strong> et scannez le QR collé dans le bus, ou envoyez au numéro <strong style="color:var(--y);">${_escH(recv.payNumber)}</strong> (${_escH(recv.name||'receveur')}).<br>2. Payez exactement <strong>${fmt(total)} F</strong>.<br>3. Revenez ici et appuyez sur « J'ai payé ».</div>
+  <div style="font-size:13px;line-height:1.8;color:#ddd;margin-bottom:12px;">1. Ouvrez <strong>${opName}</strong> et scannez le QR collé dans le bus, ou envoyez au numéro <strong style="color:var(--y);">${_escH(recv.payNumber)}</strong> (${_escH(recv.name||'receveur')}).<br>2. Envoyez exactement <strong>${fmt(total)} F</strong>${op==='orange'?'.':` : le receveur doit recevoir ce montant. Les frais d'envoi de ${opName} (quelques francs) sont en plus, à votre charge.`}<br>3. Revenez ici et appuyez sur « J'ai payé ».</div>
   <button onclick="openPayApp('${op}')" class="btn btn-full" style="margin-bottom:8px;background:${op==='orange'?'#FF6B00':'#1DA1F2'};color:#fff;border:none;">${op==='orange'?'🟠 Ouvrir Orange Money':'🌊 Ouvrir Wave'}</button>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;"><button onclick="copyPayText('${String(recv.payNumber).replace(/[^0-9+]/g,'')}','Numéro')" class="btn btn-secondary">📋 Copier le numéro</button><button onclick="copyPayText('${total}','Montant')" class="btn btn-secondary">📋 Copier ${fmt(total)} F</button></div>
   <button id="mobPaidBtn" onclick="sendMobileRequest('${op}')" class="btn btn-primary btn-full">✅ J'ai payé</button>
