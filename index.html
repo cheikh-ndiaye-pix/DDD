@@ -4816,7 +4816,7 @@ function aiTTS(text,onEnd,key){
     setTimeout(()=>{if(!speechSynthesis.speaking&&!S.aiPendingSpeak)S.aiPendingSpeak={text,key:key||null,onEnd,at:Date.now()};},700);
   }catch(e){if(onEnd)onEnd();}
 }
-function aiStopListen(){try{if(S.aiRec){const r=S.aiRec;S.aiRec=null;r.onend=null;r.onerror=null;r.onresult=null;r.abort();}}catch(e){}const b=document.getElementById('aiMicBtn');if(b)b.textContent='🎤';}
+function aiStopListen(){try{if(S.aiRec){S._aiStopTs=Date.now();const r=S.aiRec;S.aiRec=null;r.onend=null;r.onerror=null;r.onresult=null;r.abort();}}catch(e){}const b=document.getElementById('aiMicBtn');if(b)b.textContent='🎤';}
 // key = nom de la phrase ; si l'admin a enregistré un vocal pour (langue, phrase) on le joue, sinon voix du téléphone
 // onEnd = appelé quand l'assistant a fini de parler (sert à ouvrir le micro automatiquement)
 function aiSpeak(text,key,onEnd){
@@ -6083,6 +6083,9 @@ window.openCamera=async(mode)=>{
     if(mode!=='ticket')showManualPanel();
   }
   try{
+    // iPhone : la reconnaissance vocale garde le micro ; on la coupe et on attend qu'iOS le libère avant d'ouvrir la caméra.
+    try{if(typeof aiStopListen==='function')aiStopListen();}catch(_){}
+    {const wait=900-(Date.now()-(S._aiStopTs||0));if(wait>0&&wait<=900)await new Promise(r=>setTimeout(r,wait));}
     // Un seul démarrage à la fois : on libère l'ancienne caméra et on ignore les appels périmés (cause d'AbortError sur iPhone).
     const myTok=(S._camTok=(S._camTok||0)+1);
     if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null;}
@@ -6090,9 +6093,9 @@ window.openCamera=async(mode)=>{
     try{video.pause();}catch(_){}
     video.srcObject=null;
     let stream=null;
-    for(let k=0;k<3&&!stream;k++){
+    for(let k=0;k<4&&!stream;k++){
       try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.facing}},audio:false});}
-      catch(err){if(k<2&&(err.name==='AbortError'||err.name==='NotReadableError')){await new Promise(r=>setTimeout(r,500));if(myTok!==S._camTok)return;}else throw err;}
+      catch(err){if(k<3&&(err.name==='AbortError'||err.name==='NotReadableError')){await new Promise(r=>setTimeout(r,700));if(myTok!==S._camTok)return;}else throw err;}
     }
     if(myTok!==S._camTok){stream.getTracks().forEach(t=>t.stop());return;}
     S.stream=stream;video.setAttribute('playsinline','');video.muted=true;video.srcObject=stream;
