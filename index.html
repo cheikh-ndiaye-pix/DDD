@@ -1965,7 +1965,7 @@ onAuthStateChanged(auth,user=>{
   else{loader('',false);if(_deepLink){applyDeepLink();}else{goAuth('login','passenger');}}
 });
 
-function detachListeners(){stopRecvJour();[unsubPending,unsubNotif,unsubBalance,unsubRecvBalance,unsubAdmin,unsubChProfile,unsubChReceiver,unsubChTickets,unsubChNotif,unsubChVersements,unsubChCandidatures,unsubChPendingVers,unsubBusLoc,unsubChOwnerBalance,unsubDirOwnersA,unsubPassNotif].forEach(u=>{if(u){try{u();}catch(e){}}});unsubPending=unsubNotif=unsubBalance=unsubRecvBalance=unsubAdmin=unsubChProfile=unsubChReceiver=unsubChTickets=unsubChNotif=unsubChVersements=unsubChCandidatures=unsubChPendingVers=unsubBusLoc=unsubChOwnerBalance=unsubDirOwnersA=unsubPassNotif=null;Object.keys(dirOwnersLocUnsubs).forEach(uid=>{try{dirOwnersLocUnsubs[uid]();}catch(e){}delete dirOwnersLocUnsubs[uid];});if(S.rgUnsub){try{S.rgUnsub();}catch(e){}S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}if(chRevChartInst){chRevChartInst.destroy();chRevChartInst=null;}if(chPerfChartInst){chPerfChartInst.destroy();chPerfChartInst=null;}if(chRecvPerfChartInst){chRecvPerfChartInst.destroy();chRecvPerfChartInst=null;}if(chGeoWatchId!=null){try{navigator.geolocation.clearWatch(chGeoWatchId);}catch(e){}chGeoWatchId=null;}if(recvGeoWatchId!=null){try{navigator.geolocation.clearWatch(recvGeoWatchId);}catch(e){}recvGeoWatchId=null;}if(chMap){try{chMap.remove();}catch(e){}chMap=null;chMapMarker=null;}resetTrackBus();}
+function detachListeners(){[unsubPending,unsubNotif,unsubBalance,unsubRecvBalance,unsubAdmin,unsubChProfile,unsubChReceiver,unsubChTickets,unsubChNotif,unsubChVersements,unsubChCandidatures,unsubChPendingVers,unsubBusLoc,unsubChOwnerBalance,unsubDirOwnersA,unsubPassNotif].forEach(u=>{if(u){try{u();}catch(e){}}});unsubPending=unsubNotif=unsubBalance=unsubRecvBalance=unsubAdmin=unsubChProfile=unsubChReceiver=unsubChTickets=unsubChNotif=unsubChVersements=unsubChCandidatures=unsubChPendingVers=unsubBusLoc=unsubChOwnerBalance=unsubDirOwnersA=unsubPassNotif=null;Object.keys(dirOwnersLocUnsubs).forEach(uid=>{try{dirOwnersLocUnsubs[uid]();}catch(e){}delete dirOwnersLocUnsubs[uid];});if(S.rgUnsub){try{S.rgUnsub();}catch(e){}S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}if(chRevChartInst){chRevChartInst.destroy();chRevChartInst=null;}if(chPerfChartInst){chPerfChartInst.destroy();chPerfChartInst=null;}if(chRecvPerfChartInst){chRecvPerfChartInst.destroy();chRecvPerfChartInst=null;}if(chGeoWatchId!=null){try{navigator.geolocation.clearWatch(chGeoWatchId);}catch(e){}chGeoWatchId=null;}if(recvGeoWatchId!=null){try{navigator.geolocation.clearWatch(recvGeoWatchId);}catch(e){}recvGeoWatchId=null;}if(chMap){try{chMap.remove();}catch(e){}chMap=null;chMapMarker=null;}resetTrackBus();}
 
 // QR wallet du passager avec solde + horodatage intégrés : permet à N'IMPORTE QUEL
 // receveur (même hors-ligne et même s'il n'a jamais vu ce passager) de lire un solde
@@ -5255,7 +5255,7 @@ function attachTicketWaitListener(pendingId,ticketRequestSentAt){
         // ❌ La demande a été supprimée sans création de ticket : refusée par le receveur.
         document.getElementById('modalTicketFlow').style.display='none';
         resetFlow();
-        notify('❌','Demande refusée','Le receveur n\'a pas validé. Si vous avez payé, montrez-lui le reçu Wave / Orange Money.');
+        notify('❌','Demande refusée','Le receveur a annulé votre demande.');
       }
     }catch(e){console.warn('[ticketWait]',e);resetFlow();document.getElementById('modalTicketFlow').style.display='none';}
   });
@@ -5278,7 +5278,7 @@ window.showScanPanel=async(walletId,qrBal,qrTs,qrUid)=>{
     }
     const wSnap2=await getDoc(doc(db,'wallets',walletId));if(!wSnap2.exists()){loader('',false);notify('❌','Inconnu','Wallet passager introuvable.');return;}const paxUid2=wSnap2.data().uid;const paxSnap2=await getDoc(doc(db,'users',paxUid2));const pax2=paxSnap2.data();const q=query(collection(db,'pending'),where('passengerUid','==',paxUid2),where('busUid','==',S.uid));const pSnap=await getDocs(q);currentScanReq=pSnap.empty?null:{id:pSnap.docs[0].id,...pSnap.docs[0].data(),paxUid:paxUid2};loader('',false);
     const div=document.createElement('div');div.id='scanPanelEl';div.style.cssText='position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:600;padding:20px;background:#0c1f12;border-radius:24px 24px 0 0;border:1px solid #009A4422;animation:slideUp .3s ease;max-height:92vh;overflow-y:auto;';
-    if(currentScanReq){const req=currentScanReq;div.innerHTML=`<div style="background:#00A65015;border:2px solid #00A65044;border-radius:14px;padding:14px;margin-bottom:12px;"><div style="font-weight:900;font-size:15px;">${_escH(pax2.name)}</div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#888;margin-top:4px;">${_escH(req.from)}→${_escH(req.to)} · S${req.section} · <strong style="color:var(--y);">${req.price} FCFA</strong></div>${req.payMode==='mobile'?'<div style="color:#FF6B00;font-weight:800;font-size:12px;margin-top:6px;">⚠️ Il DIT avoir payé. Vérifiez votre Wave / Orange Money.</div>':''}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><button onclick="rejectScan()" style="background:linear-gradient(135deg,var(--r),#B71C1C);border:none;border-radius:14px;padding:14px;color:#fff;font-weight:800;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:14px;">✗ Rejeter</button><button onclick="confirmScan()" style="background:linear-gradient(135deg,var(--g),var(--gd));border:none;border-radius:14px;padding:14px;color:#fff;font-weight:800;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:14px;">✅ Valider</button></div>`;}
+    if(currentScanReq){const req=currentScanReq;div.innerHTML=`<div style="background:#00A65015;border:2px solid #00A65044;border-radius:14px;padding:14px;margin-bottom:12px;"><div style="font-weight:900;font-size:15px;">${_escH(pax2.name)}</div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#888;margin-top:4px;">${_escH(req.from)}→${_escH(req.to)} · S${req.section} · <strong style="color:var(--y);">${req.price} FCFA</strong></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><button onclick="rejectScan()" style="background:linear-gradient(135deg,var(--r),#B71C1C);border:none;border-radius:14px;padding:14px;color:#fff;font-weight:800;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:14px;">✗ Rejeter</button><button onclick="confirmScan()" style="background:linear-gradient(135deg,var(--g),var(--gd));border:none;border-radius:14px;padding:14px;color:#fff;font-weight:800;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:14px;">✅ Valider</button></div>`;}
     else{div.innerHTML=`<div style="background:#1a56db15;border:2px solid #1a56db44;border-radius:14px;padding:14px;margin-bottom:14px;display:flex;align-items:center;gap:12px;"><div style="width:44px;height:44px;border-radius:22px;background:linear-gradient(135deg,var(--g),var(--gd));display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🧍</div><div><div style="font-weight:900;font-size:15px;">${_escH(pax2.name)}</div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#888;">${walletId}</div><div style="color:var(--y);font-weight:800;font-size:13px;margin-top:2px;">Solde : ${fmt(pax2.balance||0)} FCFA</div></div></div><div class="input-wrap"><label class="input-label">Destination *</label><input id="manualDest" class="input-field" type="text" placeholder="Ex: Liberté 6…"/></div><div class="quick-grid"><button class="quick-btn" onclick="document.getElementById('manualAmt').value=150">150</button><button class="quick-btn" onclick="document.getElementById('manualAmt').value=200">200</button><button class="quick-btn" onclick="document.getElementById('manualAmt').value=300">300</button><button class="quick-btn" onclick="document.getElementById('manualAmt').value=500">500</button></div><input id="manualAmt" class="input-field" type="number" placeholder="Montant en FCFA" style="margin-bottom:14px;font-size:20px;font-weight:900;text-align:center;"/><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><button onclick="document.getElementById('scanPanelEl').remove()" style="background:#ffffff10;border:none;border-radius:14px;padding:14px;color:#888;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;cursor:pointer;">✕ Annuler</button><button onclick="confirmManualScan('${paxUid2}','${walletId}','${pax2.name.replace(/'/g,'')}',${pax2.balance||0})" style="background:linear-gradient(135deg,var(--g),var(--gd));border:none;border-radius:14px;padding:14px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:14px;">✅ Encaisser</button></div>`;}
     document.body.appendChild(div);}
   catch(e){loader('',false);notify('❌','Erreur',e.message);}
@@ -5430,7 +5430,6 @@ async function commitMobileSale(ticketBase,op,paxUid='',pendingId=null){
   const fee=calcCommission(ticketBase.price);
   const tkRef=doc(collection(db,'tickets'));
   const ticket={...ticketBase,payMode:'mobile',operator:op,clientPaid:ticketBase.price+fee,commission:0,commissionDue:fee,ts:serverTimestamp()};
-  window._dernierMobile=tkRef.id;
   const batch=writeBatch(db);
   batch.set(tkRef,ticket);
   batch.update(doc(db,'users',S.uid),{today:increment(ticketBase.price),count:increment(1),cashDue:increment(ticketBase.price),tatapayDue:increment(fee)});
@@ -5507,35 +5506,20 @@ window.confirmMobileSale=async()=>{
     notify('📲','Enregistré !',fmt(amt)+' F · service TataPay '+fmt(calcCommission(amt))+' F à verser');
   }catch(e){loader('',false);if(btn)btn.disabled=false;notify('❌','Erreur',e.message);}
 };
-// Chiffres de l'écran receveur : tickets d'aujourd'hui faits APRÈS le dernier « Verser ».
-// Écoute en direct : chaque nouvelle vente met l'écran à jour toute seule.
-let unsubJourT=null,unsubJourV=null,jourTickets=[],jourVers=[],jourUid=null;
-function stopRecvJour(){if(unsubJourT)unsubJourT();if(unsubJourV)unsubJourV();unsubJourT=unsubJourV=null;jourUid=null;jourTickets=[];jourVers=[];S.dayTotal=S.dayCount=S.cashTodayTotal=S.cashTodayCount=0;}
-function calculRecvJour(){
-  const ms=d=>d.data({serverTimestamps:'estimate'}).ts?.toMillis?.()??Date.now();
-  const debut=new Date().setHours(0,0,0,0);
-  const depuis=Math.max(0,...jourVers.filter(d=>d.data().mode==='wallet').map(ms));
-  let tot=0,n=0,cash=0,cashN=0;
-  jourTickets.filter(d=>!d.data().annule&&ms(d)>=debut&&ms(d)>depuis).forEach(d=>{const t=d.data(),p=Number(t.price)||0;tot+=p;n++;if(t.payMode==='especes'){cash+=p;cashN++;}});
-  S.dayTotal=tot;S.dayCount=n;S.cashTodayTotal=cash;S.cashTodayCount=cashN;
-  renderCashBox();
-}
-function refreshCashToday(){
-  if(S.role!=='receiver')return;
-  if(jourUid===S.uid&&unsubJourT&&unsubJourV){calculRecvJour();return;}
-  stopRecvJour();jourUid=S.uid;
-  const erreur=e=>{console.warn('[recvJour]',e);stopRecvJour();notify('❌','Erreur compteurs',e.message);};
-  unsubJourT=onSnapshot(query(collection(db,'tickets'),where('busUid','==',S.uid),orderBy('ts','desc'),limit(1000)),sn=>{jourTickets=sn.docs;calculRecvJour();},erreur);
-  unsubJourV=onSnapshot(query(collection(db,'versements'),where('receiverUid','==',S.uid)),sn=>{jourVers=sn.docs;calculRecvJour();},erreur);
+async function getCashToday(){
+  const q=query(collection(db,'tickets'),where('busUid','==',S.uid),where('payMode','==','especes'),where('date','==',new Date().toLocaleDateString('fr-FR')));
+  const snap=await getDocs(q);
+  const tot=snap.docs.reduce((a,d)=>a+(d.data().price||0),0);
+  S.cashTodayTotal=tot;
+  return{tot,count:snap.size};
 }
 function renderCashBox(){
   const el=document.getElementById('recvCashToday');if(!el||S.role!=='receiver')return;
-  {const cash=S.cashTodayTotal||0,cashN=S.cashTodayCount||0,today=S.dayTotal||0,cnt=S.dayCount||0;
+  {const cash=S.cashTodayTotal||0,cashN=S.cashTodayCount||0,today=S.profile?.today||0,cnt=S.profile?.count||0;
    const dig=Math.max(0,today-cash),digN=Math.max(0,cnt-cashN);
    const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
    set('recvDigitalAmt',fmt(dig)+' F');set('recvDigitalN',digN+' ticket'+(digN>1?'s':''));
-   set('recvTotalToday',fmt(today)+' F');set('recvTicketCount',cnt);
-    set('recvCashAmt',fmt(cash)+' F');set('recvCashN',cashN+' ticket'+(cashN>1?'s':''));}
+   set('recvCashAmt',fmt(cash)+' F');set('recvCashN',cashN+' ticket'+(cashN>1?'s':''));}
   const due=Math.max(0,S.profile?.cashDue||0),pend=Math.max(0,S.profile?.cashPending||0),free=Math.max(0,due-pend);
   const tot=S.cashTodayTotal||0,n=S.cashTodayCount||0,tdue=Math.max(0,S.profile?.tatapayDue||0);
   el.style.display=(tot>0||due>0||tdue>0)?'block':'none';
@@ -5543,59 +5527,15 @@ function renderCashBox(){
   ${tdue>0?`<div style="margin-top:6px;">📲 Service TataPay à verser (Wave/Orange) : <strong style="font-size:16px;">${fmt(tdue)} F</strong></div>`:''}
 `;
 }
-// ── Paiement Wave lu par l'application Android du receveur ──
-const autoOk=new Set();let waveDemandes=[],waveOccupe=false;
-const tel9=x=>String(x||'').replace(/\D/g,'').slice(-9);
-const waveLire=()=>{try{return JSON.parse(localStorage.getItem('tp_wave')||'[]');}catch(e){return[];}};
-const waveEcrire=a=>{try{localStorage.setItem('tp_wave',JSON.stringify(a.slice(-200)));}catch(e){}};
-function waveAnalyse(txt){
-  const remb=/rembours/i.test(txt);
-  const m=txt.match(remb?/(\d[\d .\u00a0\u202f]*)\s*F/:/Vous avez re[çc]u\s+(\d[\d .\u00a0\u202f]*)\s*F/i);
-  const tel=txt.match(/(?:\+?221)?[ \u00a0]?(7\d(?:[ \u00a0]?\d){7})/);
-  if(!m||!tel)return null;
-  return{remb,montant:Number(m[1].replace(/\D/g,'')),tel:tel9(tel[1]),ref:(txt.match(/\bT[A-Z0-9]{12,}\b/)||[txt])[0]};
-}
-window.tatapayWave=(txt,quand)=>{
-  if(S.role!=='receiver')return false;
-  const p=waveAnalyse(String(txt));if(!p)return true;
-  const a=waveLire();
-  if(p.remb){
-    const v=a.find(x=>x.ticket&&!x.annule&&x.tel===p.tel&&x.montant===p.montant);
-    if(v){v.annule=true;waveEcrire(a);annulerTicket(v.ticket,true);}
-    return true;
-  }
-  if(!a.some(x=>x.ref===p.ref)){a.push({...p,t:quand||Date.now()});waveEcrire(a);}
-  waveValider();return true;
-};
-async function waveValider(){
-  if(waveOccupe||S.role!=='receiver')return;waveOccupe=true;
+async function refreshCashToday(){
+  const el=document.getElementById('recvCashToday');if(!el||S.role!=='receiver')return;
   try{
-    for(const d of waveDemandes.filter(r=>r.payMode==='mobile')){
-      const u=await getDoc(doc(db,'users',d.passengerUid));
-      const tel=tel9(u.data()?.phone),quand=d.ts?.toMillis?.()||Date.now();
-      const a=waveLire();
-      const v=tel&&a.find(x=>!x.pris&&x.tel===tel&&x.montant===d.clientPaid&&Math.abs(x.t-quand)<15*60000);
-      if(!v)continue;
-      v.pris=true;waveEcrire(a);autoOk.add(d.id);window._dernierMobile=null;
-      await window.recvConfirmTicket(d.id,d.passengerUid,d.passengerId,d.passengerName,d.from,d.to,d.section,d.price,d.busUid);
-      v.pris=!!window._dernierMobile;v.ticket=window._dernierMobile;waveEcrire(a);autoOk.delete(d.id);
-    }
-  }catch(e){console.warn('[wave]',e);}
-  waveOccupe=false;
+    const {tot,count}=await getCashToday();
+    const snap={size:count};
+    S.cashTodayCount=count;S.cashTodayTotal=tot;
+    renderCashBox();
+  }catch(e){console.warn('[cashToday]',e);}
 }
-window.annulerTicket=async(id,auto=false)=>{
-  if(!auto&&!confirm("Wave affiche « remboursé » pour ce paiement ?\n\nOK = annuler le ticket"))return;
-  try{
-    const sn=await getDoc(doc(db,'tickets',id));const t=sn.data();
-    if(!t||t.annule)return;
-    const fee=t.commissionDue||0,b=writeBatch(db);
-    b.update(doc(db,'tickets',id),{annule:true,annuleAt:serverTimestamp()});
-    b.update(doc(db,'users',S.uid),{cashDue:increment(-t.price),tatapayDue:increment(-fee)});
-    await b.commit();
-    notify('🚨','PAIEMENT ANNULÉ',`${fmt(t.clientPaid||t.price)} F repris · ${t.passenger||'client'}`);
-    refreshRecvStats();loadRecvTickets();
-  }catch(e){notify('❌','Annulation refusée',e.message);}
-};
 function setPrintPage(css){let st=document.getElementById('printPageStyle');if(!st){st=document.createElement('style');st.id='printPageStyle';document.head.appendChild(st);}st.textContent=css;}
 window.addEventListener('afterprint',()=>{document.body.classList.remove('print-qr');document.getElementById('printPageStyle')?.remove();});
 window.printTicket=()=>{setPrintPage('@page{size:58mm auto;margin:0;}');window.print();};
@@ -5678,7 +5618,6 @@ window.confirmScan=async()=>{
   try{
     const now=new Date();
     if(req.payMode==='mobile'){
-      if(!argentRecu(req)){loader('',false);return;}
       const op=req.operator==='orange'?'orange':'wave';
       const tb={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from:req.from,to:req.to,section:req.section,price:req.price,method:op,passengerId:req.passengerId,passengerUid:req.paxUid,passenger:req.passengerName,date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR'),sn:`${req.passengerId.replace('TP-','')}*M${Math.floor(1000+Math.random()*9000)}`};
       const tk=await commitMobileSale(tb,op,req.paxUid,req.id);
@@ -5697,18 +5636,13 @@ function attachPendingListener(){const q=query(collection(db,'pending'),where('b
 function attachNotifListener(){const q=query(collection(db,'notifications'),where('toUid','==',S.uid),where('read','==',false));unsubNotif=onSnapshot(q,snap=>{const n=snap.docs.length;const badge=document.getElementById('bellBadge');if(badge){badge.textContent=n;badge.className='bell-badge'+(n>0?' show':'');}snap.docs.forEach(d=>{const data=d.data();showRecvToast(data.type,data);updateDoc(doc(db,'notifications',d.id),{read:true});});});}
 function playDescendreSound(){try{const ctx=_getCtx();[[0,880,.18],[.2,1100,.18],[.4,1320,.28]].forEach(([s,f,d])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,ctx.currentTime+s);g.gain.linearRampToValueAtTime(.5,ctx.currentTime+s+.02);g.gain.linearRampToValueAtTime(0,ctx.currentTime+s+d);o.start(ctx.currentTime+s);o.stop(ctx.currentTime+s+d+.05);});}catch(e){}}
 function showRecvToast(type,data){const stack=document.getElementById('recvToastStack');const div=document.createElement('div');div.className='recv-toast';let icon='🔔',title='Notification',body='',color='var(--orange)';if(type==='descendre'){icon='🛑';title='Passager veut descendre !';body=`${data.passenger||'—'} · ${data.from||''}→${data.to||''}`;color='#DF0024';playDescendreSound();}else if(type==='ticket_request'){icon='🎫';title='Nouvelle demande ticket';body=`${data.passenger||'—'} · ${data.price||0} FCFA`;}div.innerHTML=`<button onclick="this.closest('.recv-toast').remove()" style="position:absolute;top:8px;right:8px;background:none;border:none;cursor:pointer;color:#888;font-size:14px;">✕</button><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:18px;">${icon}</span><div style="font-weight:900;font-size:13px;color:${color};">${title}</div></div><div style="font-size:12px;color:#ccc;line-height:1.5;font-family:'JetBrains Mono',monospace;">${body}</div>`;stack.appendChild(div);const bell=document.getElementById('bellIcon');if(bell){bell.classList.remove('bell-anim');void bell.offsetWidth;bell.classList.add('bell-anim');}setTimeout(()=>{div.classList.add('out');setTimeout(()=>div.remove(),300);},type==='descendre'?8000:5000);}
-function renderPendingList(items){waveDemandes=items;setTimeout(waveValider,0);const cont=document.getElementById('recvPending');if(!items.length){cont.innerHTML='<div style="text-align:center;color:#555;padding:16px 0;font-size:13px;">Aucune demande en attente.</div>';return;}cont.innerHTML=items.map(req=>`<div style="background:#FFD10010;border:1px solid #FFD10044;border-radius:18px;padding:14px 16px;margin-bottom:12px;"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><div style="font-size:28px;">⏳</div><div style="flex:1;"><div style="font-weight:900;font-size:14px;">${_escH(req.passengerName||'Passager')}</div><div style="color:#888;font-size:11px;font-family:'JetBrains Mono',monospace;">${_escH(req.from)}→${_escH(req.to)} · S${req.section}</div>${req.payMode==='mobile'?`<div style="color:#1DA1F2;font-size:12px;font-weight:800;margin-top:4px;">📲 Dit avoir payé ${fmt(req.clientPaid||req.price)} F par ${req.operator==='orange'?'Orange Money':'Wave'} — vérifiez votre téléphone</div>`:''}</div><div style="font-weight:900;font-size:18px;color:var(--y);">${req.price} F</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button onclick="recvRejectTicket('${req.id}')" style="background:linear-gradient(135deg,#DF0024,#B71C1C);border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">${req.payMode==='mobile'?'✗ Pas reçu':'✗ Annuler'}</button><button onclick="recvConfirmTicket('${req.id}','${req.passengerUid}','${req.passengerId}','${_escH(req.passengerName)}','${_escH(req.from)}','${_escH(req.to)}','${req.section}',${req.price},'${req.busUid||S.uid}')" style="background:linear-gradient(135deg,var(--g),var(--gd));border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">${req.payMode==='mobile'?'✅ Paiement reçu':'✅ Confirmer'}</button></div></div>`).join('');}
-function argentRecu(r){
-  const op=r.operator==='orange'?'Orange Money':'Wave';
-  return confirm(`Ouvrez ${op} et regardez votre solde.\n\nAvez-vous VRAIMENT reçu ${fmt(r.clientPaid||r.price)} F pour ${r.passengerName||'ce client'} ?\n\nOK = oui, l'argent est arrivé\nAnnuler = non`);
-}
+function renderPendingList(items){const cont=document.getElementById('recvPending');if(!items.length){cont.innerHTML='<div style="text-align:center;color:#555;padding:16px 0;font-size:13px;">Aucune demande en attente.</div>';return;}cont.innerHTML=items.map(req=>`<div style="background:#FFD10010;border:1px solid #FFD10044;border-radius:18px;padding:14px 16px;margin-bottom:12px;"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><div style="font-size:28px;">⏳</div><div style="flex:1;"><div style="font-weight:900;font-size:14px;">${_escH(req.passengerName||'Passager')}</div><div style="color:#888;font-size:11px;font-family:'JetBrains Mono',monospace;">${_escH(req.from)}→${_escH(req.to)} · S${req.section}</div>${req.payMode==='mobile'?`<div style="color:#1DA1F2;font-size:12px;font-weight:800;margin-top:4px;">📲 Dit avoir payé ${fmt(req.clientPaid||req.price)} F par ${req.operator==='orange'?'Orange Money':'Wave'} — vérifiez votre téléphone</div>`:''}</div><div style="font-weight:900;font-size:18px;color:var(--y);">${req.price} F</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button onclick="recvRejectTicket('${req.id}')" style="background:linear-gradient(135deg,#DF0024,#B71C1C);border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">✗ Annuler</button><button onclick="recvConfirmTicket('${req.id}','${req.passengerUid}','${req.passengerId}','${_escH(req.passengerName)}','${_escH(req.from)}','${_escH(req.to)}','${req.section}',${req.price},'${req.busUid||S.uid}')" style="background:linear-gradient(135deg,var(--g),var(--gd));border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">${req.payMode==='mobile'?'✅ Paiement reçu':'✅ Confirmer'}</button></div></div>`).join('');}
 window.recvConfirmTicket=async(pendingId,paxUid,passengerId,passengerName,from,to,section,price,busUid)=>{
   price=parseInt(price);section=parseInt(section);loader('Validation…');
   try{
     const now=new Date();
     const _pd=await getDoc(doc(db,'pending',pendingId));
     if(_pd.exists()&&_pd.data().payMode==='mobile'){
-      if(!autoOk.has(pendingId)&&!argentRecu(_pd.data())){loader('',false);return;}
       const op=_pd.data().operator==='orange'?'orange':'wave';
       const tb={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from,to,section,price,method:op,passengerId,passengerUid:paxUid,passenger:passengerName,date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR'),sn:`${passengerId.replace('TP-','')}*M${Math.floor(1000+Math.random()*9000)}`};
       const tk=await commitMobileSale(tb,op,paxUid,pendingId);
@@ -5752,8 +5686,8 @@ window.recvToggleGeo=()=>{
   btn.textContent='🛑 Arrêter le partage GPS';btn.style.background='linear-gradient(135deg,#DF0024,#B71C1C)';
   notify('📡','GPS','Partage de position démarré. Les passagers pourront suivre votre bus.');
 };
-async function refreshRecvStats(){if(S.role!=='receiver')return;const snap=await getDoc(doc(db,'users',S.uid));if(!snap.exists())return;const u=snap.data();S.profile={...S.profile,...u};const rb=document.getElementById('recvBalance');if(rb)rb.textContent=fmt(u.balance||0);refreshCashToday();}
-async function loadRecvTickets(){const q=query(collection(db,'tickets'),where('busUid','==',S.uid),orderBy('ts','desc'),limit(10));const snap=await getDocs(q);const cont=document.getElementById('recvTicketsList');if(snap.empty){cont.innerHTML='<div style="text-align:center;padding:48px 20px;color:#555;">Aucun ticket émis.</div>';return;}cont.innerHTML=snap.docs.map(d=>{const t=d.data();return`<div onclick='showTicketData(${JSON.stringify(t).replace(/'/g,"&#39;")})' style="cursor:pointer;margin-bottom:14px;"><div class="ticket-thermal"><div class="t-header">🚌 TATAPAY</div><div style="font-size:11px;line-height:1.9;">GIE:${_escH(t.gie)} = ${_escH(t.vehicle)} = Ligne:${_escH(t.ligne)}<br>Trajet: ${_escH(t.from)}-->${_escH(t.to)}<br>Section: ${t.section} == Prix: ${t.price} FCFA<br>Date: ${t.date} ${t.time||''}</div><div class="t-sn">SN: ${t.sn} == Zone:${_escH(t.zone)}${t.payMode==='especes'?' · 💵 ESPÈCES':''}</div></div>${t.annule?'<div style="color:#DF0024;font-weight:900;text-align:center;padding:8px;">🚨 ANNULÉ — argent repris</div>':t.payMode==='mobile'?`<button onclick="event.stopPropagation();annulerTicket('${d.id}')" class="btn btn-secondary btn-full" style="margin-top:6px;">↩️ Argent repris</button>`:''}</div>`;}).join('');}
+async function refreshRecvStats(){if(S.role!=='receiver')return;const snap=await getDoc(doc(db,'users',S.uid));if(!snap.exists())return;const u=snap.data();S.profile={...S.profile,...u};document.getElementById('recvTotalToday').textContent=fmt(u.today||0)+' F';document.getElementById('recvTicketCount').textContent=u.count||0;const rb=document.getElementById('recvBalance');if(rb)rb.textContent=fmt(u.balance||0);refreshCashToday();}
+async function loadRecvTickets(){const q=query(collection(db,'tickets'),where('busUid','==',S.uid),orderBy('ts','desc'),limit(10));const snap=await getDocs(q);const cont=document.getElementById('recvTicketsList');if(snap.empty){cont.innerHTML='<div style="text-align:center;padding:48px 20px;color:#555;">Aucun ticket émis.</div>';return;}cont.innerHTML=snap.docs.map(d=>{const t=d.data();return`<div onclick='showTicketData(${JSON.stringify(t).replace(/'/g,"&#39;")})' style="cursor:pointer;margin-bottom:14px;"><div class="ticket-thermal"><div class="t-header">🚌 TATAPAY</div><div style="font-size:11px;line-height:1.9;">GIE:${_escH(t.gie)} = ${_escH(t.vehicle)} = Ligne:${_escH(t.ligne)}<br>Trajet: ${_escH(t.from)}-->${_escH(t.to)}<br>Section: ${t.section} == Prix: ${t.price} FCFA<br>Date: ${t.date} ${t.time||''}</div><div class="t-sn">SN: ${t.sn} == Zone:${_escH(t.zone)}${t.payMode==='especes'?' · 💵 ESPÈCES':''}</div></div></div>`;}).join('');}
 async function loadPassHomeTx(){if(S.role!=='passenger')return;const q=query(collection(db,'users',S.uid,'history'),orderBy('ts','desc'),limit(4));const snap=await getDocs(q);const cont=document.getElementById('passHomeTx');if(snap.empty){cont.innerHTML='<div style="color:#555;text-align:center;padding:16px 0;">Aucune transaction.</div>';return;}cont.innerHTML=snap.docs.map(d=>txRow(d.data())).join('');}
 async function loadPassHistory(){if(S.role!=='passenger')return;const q=query(collection(db,'users',S.uid,'history'),orderBy('ts','desc'),limit(50));const snap=await getDocs(q);const cont=document.getElementById('passHistory');if(snap.empty){cont.innerHTML='<div style="color:#555;text-align:center;padding:40px 0;">Aucune transaction.</div>';return;}let tkCount=0;const docs=snap.docs.map(d=>d.data()).filter(h=>{if(h.type==='ticket'){tkCount++;return tkCount<=10;}return true;});cont.innerHTML=docs.map(h=>txRow(h)).join('');}
 function txRow(h){const icons={recharge:'💳',transfer_out:'↗️',transfer_in:'↙️',ticket:'🎫',withdraw:'💸',recharge_given:'💳',withdraw_request:'📤'};const pos=h.amount>0;return`<div class="tx-row"><div style="width:36px;height:36px;border-radius:12px;background:${pos?'#00A65022':'#DF002422'};display:flex;align-items:center;justify-content:center;font-size:16px;">${icons[h.type]||'💼'}</div><div style="flex:1;margin-left:4px;"><div style="font-weight:700;font-size:14px;">${_escH(h.label)}</div></div><div style="color:${pos?'var(--g)':'var(--r)'};font-weight:800;font-size:14px;">${pos?'+':''}${fmt(h.amount)} F</div></div>`;}
