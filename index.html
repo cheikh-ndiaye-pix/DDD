@@ -5187,25 +5187,49 @@ window.copyPayText=async(txt,label)=>{
   catch(e){const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;opacity:0;';document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(_){}t.remove();}
   notify('📋','Copié',label+' copié : '+txt);
 };
+// Retour sur TataPay après être passé par Wave / Orange Money : on demande tout de suite « Vous avez payé ? ».
+let _payAway=false,_payAwayTs=0;
+window.closePaidPrompt=()=>{document.getElementById('mobPaidPrompt')?.remove();};
+window.showPaidPrompt=()=>{
+  const mp=S._mobPay;if(!mp||!document.getElementById('mobPayClientEl'))return;
+  closePaidPrompt();
+  const d=document.createElement('div');d.id='mobPaidPrompt';
+  d.style.cssText='position:fixed;inset:0;z-index:900;background:#000000e6;display:flex;align-items:center;justify-content:center;padding:24px;';
+  d.innerHTML=`<div style="width:100%;max-width:400px;text-align:center;">
+    <div style="font-size:48px;margin-bottom:8px;">${mp.op==='orange'?'🟠':'🌊'}</div>
+    <div style="font-size:26px;font-weight:900;color:#fff;margin-bottom:8px;">Vous avez payé ?</div>
+    <div style="font-size:14px;color:#9bc;margin-bottom:24px;line-height:1.6;">le prix annoncé<br><strong style="color:var(--y);font-size:20px;">+ ${fmt(mp.total-(S.ticketSection?.price||0))} F</strong> commission TataPay<br>à ${_escH(mp.name)}</div>
+    <button onclick="closePaidPrompt();sendMobileRequest('${mp.op}')" class="btn btn-primary btn-full" style="padding:22px;font-size:20px;margin-bottom:12px;">✅ J'ai payé</button>
+    <button onclick="closePaidPrompt()" class="btn btn-secondary btn-full" style="padding:20px;font-size:18px;">⏳ Pas encore</button>
+  </div>`;
+  document.body.appendChild(d);
+};
+document.addEventListener('visibilitychange',()=>{
+  const panel=document.getElementById('mobPayClientEl');
+  if(document.hidden){if(panel){_payAway=true;_payAwayTs=Date.now();}return;}
+  if(_payAway){_payAway=false;if(panel&&Date.now()-_payAwayTs>2000)showPaidPrompt();}
+});
 window.goPayMobile=()=>{
   if(!S.ticketSection){notify('⚠️','Section','Choisissez une destination.');return;}
   const recv=S.ticketBus||{},sec=S.ticketSection;
   recv.payNumber=recv.payNumber||recv.phone||'';
   if(!recv.payNumber){notify('⚠️','Indisponible',"Ce receveur n'a pas de numéro pour recevoir Wave / Orange Money. Payez avec votre solde ou en espèces.");return;}
   const op=recv.payOp==='orange'?'orange':'wave',opName=op==='orange'?'Orange Money':'Wave';
-  const fee=calcCommission(sec.price),total=sec.price+fee;
+  const fee=mobileFee(),total=sec.price+fee;
+  S._mobPay={op,total,name:recv.name||'receveur'};
   document.getElementById('mobPayClientEl')?.remove();
   const div=document.createElement('div');div.id='mobPayClientEl';
   div.style.cssText='position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:700;padding:20px;background:#0c1f12;border-radius:24px 24px 0 0;border:1px solid #1DA1F244;animation:slideUp .3s ease;max-height:92vh;overflow-y:auto;';
   div.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;"><div style="font-weight:900;font-size:17px;">📲 Payer avec ${opName}</div><button onclick="document.getElementById('mobPayClientEl').remove()" style="background:none;border:none;color:#888;font-size:22px;cursor:pointer;">✕</button></div>
   <div style="background:#1DA1F218;border:1px solid #1DA1F244;border-radius:14px;padding:14px;text-align:center;margin-bottom:12px;">
     <div style="font-size:12px;color:#9bc;">Montant à payer</div>
-    <div style="font-size:36px;font-weight:900;color:#fff;margin:4px 0;">${fmt(total)} F</div>
-    <div style="font-size:11px;color:#9bc;">${fmt(sec.price)} F ticket + ${fmt(fee)} F service TataPay</div>
+    <div style="font-size:22px;font-weight:900;color:#fff;margin:6px 0;">Le prix annoncé par le receveur</div>
+    <div style="font-size:26px;font-weight:900;color:var(--y);">+ ${fmt(fee)} F</div>
+    <div style="font-size:11px;color:#9bc;">commission TataPay</div>
   </div>
-  <div style="font-size:13px;line-height:1.8;color:#ddd;margin-bottom:12px;">1. Ouvrez <strong>${opName}</strong> et scannez le QR collé dans le bus, ou envoyez au numéro <strong style="color:var(--y);">${_escH(recv.payNumber)}</strong> (${_escH(recv.name||'receveur')}).<br>2. Envoyez exactement <strong>${fmt(total)} F</strong>${op==='orange'?'.':` : le receveur doit recevoir ce montant. Les frais d'envoi de ${opName} (quelques francs) sont en plus, à votre charge.`}<br>3. Revenez ici et appuyez sur « J'ai payé ».</div>
+  <div style="font-size:13px;line-height:1.8;color:#ddd;margin-bottom:12px;">1. Ouvrez <strong>${opName}</strong> et scannez le QR collé dans le bus, ou envoyez au numéro <strong style="color:var(--y);">${_escH(recv.payNumber)}</strong> (${_escH(recv.name||'receveur')}).<br>2. Envoyez <strong>le prix annoncé par le receveur + ${fmt(fee)} F</strong> (commission TataPay)${op==='orange'?'.':`. Les frais d'envoi de ${opName} (quelques francs) sont en plus, à votre charge.`}<br>3. Revenez ici et appuyez sur « J'ai payé ».</div>
   <button onclick="openPayApp('${op}')" class="btn btn-full" style="margin-bottom:8px;background:${op==='orange'?'#FF6B00':'#1DA1F2'};color:#fff;border:none;">${op==='orange'?'🟠 Ouvrir Orange Money':'🌊 Ouvrir Wave'}</button>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;"><button onclick="copyPayText('${String(recv.payNumber).replace(/[^0-9+]/g,'')}','Numéro')" class="btn btn-secondary">📋 Copier le numéro</button><button onclick="copyPayText('${total}','Montant')" class="btn btn-secondary">📋 Copier ${fmt(total)} F</button></div>
+  <div style="margin-bottom:10px;"><button onclick="copyPayText('${String(recv.payNumber).replace(/[^0-9+]/g,'')}','Numéro')" class="btn btn-secondary btn-full">📋 Copier le numéro</button></div>
   <button id="mobPaidBtn" onclick="sendMobileRequest('${op}')" class="btn btn-primary btn-full">✅ J'ai payé</button>
   <div style="font-size:11px;color:#888;margin-top:10px;text-align:center;">Le receveur vérifie son paiement, puis votre ticket apparaît ici.</div>`;
   document.body.appendChild(div);
@@ -5216,7 +5240,7 @@ window.sendMobileRequest=async(op)=>{
   loader('Envoi…');
   try{
     ['pv_gie','pv_vehicle','pv_ligne','pv_trajet','pv_section','pv_price','pv_zone'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=[recv.gie,recv.vehicle,recv.ligne,`${sec.from}-->${sec.to}`,sec.section,sec.price,recv.zone][i];});
-    const sentAt=Date.now(),fee=calcCommission(sec.price);
+    const sentAt=Date.now(),fee=mobileFee();
     const pendingRef=await addDoc(collection(db,'pending'),{passengerId:S.profile.walletId,passengerUid:S.uid,passengerName:S.profile.name,busId:recv.walletId,busUid:recv.uid,from:sec.from,to:sec.to,section:sec.section,price:sec.price,payMode:'mobile',operator:op,clientPaid:sec.price+fee,ts:serverTimestamp()});
     await addDoc(collection(db,'notifications'),{toUid:recv.uid,type:'ticket_request',passenger:S.profile.name,from:sec.from,to:sec.to,price:sec.price,read:false,ts:serverTimestamp()});
     loader('',false);
@@ -5290,6 +5314,8 @@ window.showScanPanel=async(walletId,qrBal,qrTs,qrUid)=>{
 // 0.02 = 2 % (actuellement). 0 = désactivée, 0.01 = 1 %…
 const COMMISSION_RATE=0.02;
 const calcCommission=(price)=>Math.round(price*COMMISSION_RATE);
+const MOBILE_FEE=1; // commission TataPay fixe (FCFA) sur un paiement Wave / Orange Money
+const mobileFee=()=>MOBILE_FEE;
 let _adminUid=null;
 async function getAdminUid(){
   if(_adminUid)return _adminUid;
@@ -5421,7 +5447,7 @@ window.confirmCashSale=async()=>{
 // sur le téléphone du receveur. TataPay ne touche pas cet argent : l'app enregistre le ticket,
 // le receveur garde le prix (à remettre au propriétaire comme pour les espèces) et doit les 2 % à TataPay.
 async function commitMobileSale(ticketBase,op,paxUid='',pendingId=null){
-  const fee=calcCommission(ticketBase.price);
+  const fee=mobileFee();
   const tkRef=doc(collection(db,'tickets'));
   const ticket={...ticketBase,payMode:'mobile',operator:op,clientPaid:ticketBase.price+fee,commission:0,commissionDue:fee,ts:serverTimestamp()};
   const batch=writeBatch(db);
@@ -5462,8 +5488,8 @@ window.mobSetOp=(op)=>{
 window.mobUpdate=()=>{
   const amt=parseInt(document.getElementById('mobAmt')?.value||0),el=document.getElementById('mobPay');if(!el)return;
   if(!amt||amt<50){el.innerHTML='Entrez le prix pour voir le montant à payer par le client.';return;}
-  const fee=calcCommission(amt);
-  el.innerHTML=`Le client doit payer<div style="font-size:34px;font-weight:900;color:#fff;margin:4px 0;">${fmt(amt+fee)} F</div><div style="font-size:11px;color:#9bc;">${fmt(amt)} F ticket + ${fmt(fee)} F service TataPay (${Math.round(COMMISSION_RATE*1000)/10} %)</div>`;
+  const fee=mobileFee();
+  el.innerHTML=`Le client doit payer<div style="font-size:34px;font-weight:900;color:#fff;margin:4px 0;">${fmt(amt+fee)} F</div><div style="font-size:11px;color:#9bc;">${fmt(amt)} F ticket + ${fmt(fee)} F service TataPay </div>`;
 };
 window.confirmMobileSale=async()=>{
   const btn=document.getElementById('mobConfirmBtn');if(btn?.disabled)return;
@@ -5497,7 +5523,7 @@ window.confirmMobileSale=async()=>{
     document.getElementById('mobPanelEl')?.remove();
     refreshRecvStats();loadRecvTickets();
     showTicketData(ticket);
-    notify('📲','Enregistré !',fmt(amt)+' F · service TataPay '+fmt(calcCommission(amt))+' F à verser');
+    notify('📲','Enregistré !',fmt(amt)+' F · commission TataPay '+fmt(mobileFee())+' F à verser');
   }catch(e){loader('',false);if(btn)btn.disabled=false;notify('❌','Erreur',e.message);}
 };
 async function getCashToday(){
@@ -5616,7 +5642,7 @@ window.confirmScan=async()=>{
       const tb={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from:req.from,to:req.to,section:req.section,price:req.price,method:op,passengerId:req.passengerId,passengerUid:req.paxUid,passenger:req.passengerName,date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR'),sn:`${req.passengerId.replace('TP-','')}*M${Math.floor(1000+Math.random()*9000)}`};
       const tk=await commitMobileSale(tb,op,req.paxUid,req.id);
       loader('',false);document.getElementById('scanPanelEl')?.remove();currentScanReq=null;refreshRecvStats();loadRecvTickets();showTicketData(tk);
-      notify('📲','Paiement reçu !',fmt(req.price)+' F · service TataPay '+fmt(calcCommission(req.price))+' F à verser');
+      notify('📲','Paiement reçu !',fmt(req.price)+' F · commission TataPay '+fmt(mobileFee())+' F à verser');
       return;
     }
     const sn=`${req.passengerId.replace('TP-','')}*R${Math.floor(1000+Math.random()*9000)}`;
@@ -5641,7 +5667,7 @@ window.recvConfirmTicket=async(pendingId,paxUid,passengerId,passengerName,from,t
       const tb={busId:S.profile.walletId,busUid:S.uid,gie:S.profile.gie,vehicle:S.profile.vehicle,ligne:S.profile.ligne,zone:S.profile.zone,from,to,section,price,method:op,passengerId,passengerUid:paxUid,passenger:passengerName,date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR'),sn:`${passengerId.replace('TP-','')}*M${Math.floor(1000+Math.random()*9000)}`};
       const tk=await commitMobileSale(tb,op,paxUid,pendingId);
       loader('',false);refreshRecvStats();loadRecvTickets();showTicketData(tk);
-      notify('📲','Paiement reçu !',fmt(price)+' F · service TataPay '+fmt(calcCommission(price))+' F à verser');
+      notify('📲','Paiement reçu !',fmt(price)+' F · commission TataPay '+fmt(mobileFee())+' F à verser');
       return;
     }
     const sn=`${passengerId.replace('TP-','')}*R${Math.floor(1000+Math.random()*9000)}`;
