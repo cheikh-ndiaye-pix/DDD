@@ -632,7 +632,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     </div>
 
     <div class="tab-content" id="recvTab-tickets">
-      <div style="padding:20px;"><div style="font-weight:900;font-size:22px;margin-bottom:18px;">🎫 Tickets Émis</div><div id="recvTicketsList"></div></div>
+      <div style="padding:20px;"><div style="font-weight:900;font-size:22px;margin-bottom:18px;">🎫 Tickets Émis</div><div id="recvTicketsList"></div><div id="recvReports" style="margin-top:22px;"></div></div>
     </div>
     <div class="tab-content" id="recvTab-historique">
       <div style="padding:20px;">
@@ -3936,7 +3936,7 @@ window.doRecvVersement=async()=>{
     loader('',false);closeModal('modalRecvVersement');
     if(btn)btn.disabled=false;
     notify('✅','Versement effectué',`${fmt(tot.digital+tot.cash)} FCFA versés. Vos compteurs sont à 0.`);
-    try{refreshRecvStats();refreshCashToday();}catch(e){}
+    try{refreshRecvStats();refreshCashToday();loadRecvTickets();}catch(e){}
   }catch(e){loader('',false);if(btn)btn.disabled=false;notify('❌','Erreur',e.message);}
 };
 
@@ -5918,6 +5918,33 @@ window.recvToggleGeo=()=>{
   notify('📡','GPS','Partage de position démarré. Les passagers pourront suivre votre bus.');
 };
 async function refreshRecvStats(){if(S.role!=='receiver')return;const snap=await getDoc(doc(db,'users',S.uid));if(!snap.exists())return;const u=snap.data();S.profile={...S.profile,...u};document.getElementById('recvTotalToday').textContent=fmt(u.today||0)+' F';document.getElementById('recvTicketCount').textContent=u.count||0;const rb=document.getElementById('recvBalance');if(rb)rb.textContent=fmt(u.balance||0);refreshCashToday();}
+// ── Un rapport par versement : tickets vendus depuis le versement précédent ──
+// Renvoie l'heure du dernier versement (0 s'il n'y en a pas).
+async function loadRecvReports(){
+  const box=document.getElementById('recvReports');if(!box)return 0;
+  try{
+    const [vs,ts]=await Promise.all([
+      getDocs(query(collection(db,'versements'),where('receiverUid','==',S.uid))),
+      getDocs(query(collection(db,'tickets'),where('busUid','==',S.uid)))]);
+    const ms=x=>x.ts?.toMillis?.()||Date.now();
+    const vers=vs.docs.map(d=>d.data()).filter(v=>v.status!=='disputed').sort((a,b)=>ms(a)-ms(b));
+    const tickets=ts.docs.map(d=>d.data()).sort((a,b)=>ms(b)-ms(a));
+    const sum=l=>l.reduce((n,t)=>n+(t.price||0),0);
+    let prev=0;
+    const cards=vers.map(v=>{
+      const end=ms(v),list=tickets.filter(t=>ms(t)>prev&&ms(t)<=end);prev=end;
+      const ok=list.filter(t=>t.status!=='annule'),cash=ok.filter(t=>t.payMode==='especes'),num=ok.filter(t=>t.payMode!=='especes');
+      const paid=v.mode==='wallet'?'Numérique : '+fmt(v.amount||0)+' F · Espèces : '+fmt(v.cash||0)+' F'+(v.tatapayFee?' · Service TataPay : '+fmt(v.tatapayFee)+' F':''):'Espèces : '+fmt(v.amount||0)+' F';
+      return `<details style="background:#ffffff0a;border:1px solid #ffffff20;border-radius:14px;padding:12px;margin-bottom:10px;">
+<summary style="cursor:pointer;font-weight:900;">📋 ${new Date(end).toLocaleString('fr-FR')} · versé ${fmt(v.total??v.amount??0)} F${v.status==='pending'?' · ⏳ en attente':''}</summary>
+<div style="font-size:12.5px;line-height:1.8;margin-top:8px;">${paid}<br>Vendu en espèces : <b>${fmt(sum(cash))} F</b> (${cash.length} tickets)<br>Vendu en numérique : <b>${fmt(sum(num))} F</b> (${num.length} tickets)<br>Tickets annulés : ${list.length-ok.length}</div>
+${list.map(t=>`<div style="font-size:11.5px;border-top:1px solid #ffffff18;padding:6px 0;">${_escH(t.sn||'')} · ${_escH(t.passenger||'—')} · ${_escH(t.from||'')}→${_escH(t.to||'')}<br>${new Date(ms(t)).toLocaleString('fr-FR')} · ${fmt(t.price||0)} F · ${t.payMode==='especes'?'Espèces':'Numérique'}${t.status==='annule'?' · ❌ ANNULÉ':''}</div>`).join('')}
+</details>`;
+    });
+    box.innerHTML='<div style="font-weight:900;font-size:18px;margin-bottom:10px;">📋 Rapports de versement</div>'+(cards.reverse().join('')||'<div style="color:#888;font-size:13px;">Aucun versement pour le moment.</div>');
+    return prev;
+  }catch(e){console.warn('[rapports]',e);box.innerHTML='<div style="color:#f87171;font-size:13px;">Rapports indisponibles : '+_escH(e.code||e.message)+'</div>';return 0;}
+}
 async function loadRecvTickets(){const cont=document.getElementById('recvTicketsList');let snap;
   try{snap=await getDocs(query(collection(db,'tickets'),where('busUid','==',S.uid),orderBy('ts','desc'),limit(10)));}
   catch(e){console.warn('[tickets]',e);
@@ -5927,6 +5954,9 @@ async function loadRecvTickets(){const cont=document.getElementById('recvTickets
       snap={docs,empty:!docs.length};
     }catch(e2){cont.innerHTML='<div style="text-align:center;padding:24px;color:#f87171;">Impossible de charger les tickets : '+_escH(e2.code||e2.message)+'</div>';return;}
   }
+  // Après un versement, la liste repart de zéro (rien n'est supprimé dans Firebase).
+  const last=await loadRecvReports();
+  if(last){const docs=snap.docs.filter(d=>{const tt=d.data().ts?.toMillis?.();return !tt||tt>last;});snap={docs,empty:!docs.length};}
   if(snap.empty){cont.innerHTML='<div style="text-align:center;padding:48px 20px;color:#555;">Aucun ticket émis.</div>';return;}cont.innerHTML=snap.docs.map(d=>{const t=d.data();return`<div onclick='showTicketData(${JSON.stringify(t).replace(/'/g,"&#39;")})' style="cursor:pointer;margin-bottom:14px;"><div class="ticket-thermal"><div class="t-header">🚌 TATAPAY</div><div style="font-size:11px;line-height:1.9;">GIE:${_escH(t.gie)} = ${_escH(t.vehicle)} = Ligne:${_escH(t.ligne)}<br>Trajet: ${_escH(t.from)}-->${_escH(t.to)}<br>Section: ${t.section} == Prix: ${t.price} FCFA<br>Date: ${t.date} ${t.time||''}</div><div class="t-sn">SN: ${t.sn} == Zone:${_escH(t.zone)}${t.payMode==='especes'?' · 💵 ESPÈCES':''}${t.status==='annule'?' · ❌ ANNULÉ':''}</div></div>${t.status==='annule'?'':`<button onclick="event.stopPropagation();recvCancelTicket('${d.id}')" style="width:100%;margin-top:6px;background:#DF0024;color:#fff;border:none;border-radius:12px;padding:12px;font-weight:900;cursor:pointer;">✗ Annuler ce ticket</button>`}</div>`;}).join('');}
 window.recvCancelTicket=async(id)=>{
   if(!window.confirm('Annuler ce ticket ? Cette action est définitive et ne rembourse pas le client.'))return;
