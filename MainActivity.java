@@ -52,7 +52,11 @@ public class MainActivity extends Activity {
     });
     setContentView(web);
     web.loadUrl(adresse);
-    requestPermissions(new String[]{android.Manifest.permission.CAMERA, android.Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+    requestPermissions(new String[]{
+      android.Manifest.permission.CAMERA,
+      android.Manifest.permission.ACCESS_FINE_LOCATION,
+      android.Manifest.permission.RECEIVE_SMS
+    }, 1);
     String actifs = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
     if (actifs == null || !actifs.contains(getPackageName()))
       new AlertDialog.Builder(this).setMessage("Autorisez « TataPay Receveur » à lire les notifications pour valider les paiements Wave.")
@@ -68,7 +72,7 @@ public class MainActivity extends Activity {
       JSONObject o = a.getJSONObject(0);
       web.evaluateJavascript("window.tatapayWave?window.tatapayWave(" + JSONObject.quote(o.getString("txt")) + "," + o.getLong("t") + "):false", res -> {
         if (!"true".equals(res)) return;
-        synchronized (WaveListener.class) {
+        synchronized (PayNotificationListener.class) {
           try {
             JSONArray f = new JSONArray(getSharedPreferences("wave", 0).getString("file", "[]"));
             f.remove(0);
