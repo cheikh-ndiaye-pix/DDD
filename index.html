@@ -4405,7 +4405,7 @@ function renderRecvHistorique(){
 }
 
 window.openModal=(id)=>document.getElementById(id).style.display='flex';
-window.closeModal=(id)=>{document.getElementById(id).style.display='none';if(id==='modalTicketFlow')resetFlow();if(id==='modalWithdraw')resetWithdraw();if(id==='modalRecharge')resetRecharge();};
+window.closeModal=(id)=>{document.getElementById(id).style.display='none';if(id==='modalTicketFlow')resetFlow();if(id==='modalWithdraw')resetWithdraw();if(id==='modalRecharge')resetRecharge();if(id==='modalSend'){const a=document.getElementById('sendAmt');if(a)a.value='';}};
 function updateBalanceUI(){document.getElementById('passBalance').textContent=fmt(S.profile?.balance||0);}
 
 // ══ ALERTE « PRESQUE ARRIVÉ » : une voix prévient le passager quand il approche de sa destination ══
@@ -4701,7 +4701,7 @@ window.doSend=async()=>{
       tx.set(doc(collection(db,'users',S.uid,'history')),{type:'transfer_out',label:'Transfert → '+dest.name,amount:-amt,ts:serverTimestamp()});
       tx.set(doc(collection(db,'users',destUid,'history')),{type:'transfer_in',label:'Reçu de '+S.profile.name,amount:amt,ts:serverTimestamp()});
     });
-    loader('',false);closeModal('modalSend');clearFriend();notify('✅','Envoyé',fmt(amt)+' FCFA → '+dest.name);
+    loader('',false);closeModal('modalSend');clearFriend();document.getElementById('sendAmt').value='';notify('✅','Envoyé',fmt(amt)+' FCFA → '+dest.name);
   }catch(e){loader('',false);notify('❌','Erreur',e.message);}
 };
 window.openRecvCharge=()=>{document.getElementById('rcWalletId').value='';document.getElementById('rcAmt').value='';document.getElementById('rcPassengerPreview').style.display='none';document.getElementById('rcRecvBalance').textContent=fmt(S.profile?.balance||0)+' FCFA';openModal('modalRecvCharge');};
