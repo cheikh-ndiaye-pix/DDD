@@ -438,7 +438,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         • Niveau d'études : sait lire, écrire et compter (niveau CM2 minimum)
       </div>
       <div class="input-wrap"><label class="input-label">Adresse / Quartier *</label><input class="input-field" id="authAddress" placeholder="ex: Médina, Dakar"/></div>
-      <div style="background:#1DA1F218;border:1px solid #1DA1F244;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:12px;color:#9bd4ff;line-height:1.6;">📲 <b>Paiements Wave / Orange Money</b><br/>Les clients enverront le prix du ticket sur ce numéro. Vérifiez que c'est bien celui de votre compte Wave ou Orange Money.</div>
+      <div style="background:#1DA1F218;border:1px solid #1DA1F244;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:12px;color:#9bd4ff;line-height:1.6;">📲 <b>Paiements Wave / Orange Money</b><br/>Les clients paieront en scannant votre QR Wave / Orange Money collé dans le bus (ils ne tapent pas votre numéro). Ce numéro sert à retrouver vos paiements : vérifiez que c'est bien celui de votre compte Wave ou Orange Money.</div>
       <div class="input-wrap"><label class="input-label">Opérateur *</label><select class="input-field" id="authRecvPayOp"><option value="">Choisir…</option><option value="wave">🌊 Wave</option><option value="orange">🟠 Orange Money</option><option value="none">Je n'ai ni Wave ni Orange Money</option></select></div>
       <div class="input-wrap" id="authRecvPayNumWrap"><label class="input-label">Numéro Wave / Orange Money (laissez vide si c'est le même que votre téléphone)</label><input class="input-field" id="authRecvPayNum" type="tel" inputmode="tel" placeholder="ex: 77 123 45 67"/></div>
       <div style="background:#009A4412;border:1px solid #009A4444;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#34d399;line-height:1.6;">🚌 <b>Mon bus Dakar Dem Dikk</b></div>
@@ -4035,7 +4035,14 @@ function playNotifSound(){
   }catch(e){}
 }
 function pushNative(title,body){
-  try{if('Notification' in window && Notification.permission==='granted' && document.visibilityState!=='visible'){new Notification(title,{body,icon:'/icon-192.png'});}}catch(e){}
+  try{
+    if('Notification' in window && Notification.permission==='granted' && document.visibilityState!=='visible'){
+      const opt={body,icon:'/icon-192.png',tag:'tatapay',renotify:true,data:{url:location.href}};
+      // Sur téléphone, seule la notification via le service worker fonctionne.
+      if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(r=>r.showNotification(title,opt)).catch(()=>{try{new Notification(title,opt);}catch(e){}});}
+      else{const n=new Notification(title,opt);n.onclick=()=>{try{window.focus();}catch(e){}n.close();};}
+    }
+  }catch(e){}
 }
 try{if('Notification' in window && Notification.permission==='default')Notification.requestPermission();}catch(e){}
 
@@ -4122,6 +4129,8 @@ function attachPassNotifListener(){
         notify('✅','Marchandise reçue',txt);
         pushNative('TataPay – Marchandise reçue',txt);
         if(document.getElementById('modalColis')?.style.display==='flex')loadColisList();
+      }else if(d.type==='ticket_validated'){
+        pushNative('TataPay – Ticket validé ✅','Votre paiement est confirmé. Touchez pour revenir voir votre ticket.');
       }else pushNative('TataPay','Nouvelle notification');
       updateDoc(doc(db,'notifications',ch.doc.id),{read:true}).catch(()=>{});
     });
@@ -5293,16 +5302,21 @@ window.showPaidPrompt=()=>{
   </div>`;
   document.body.appendChild(d);
 };
-document.addEventListener('visibilitychange',()=>{
-  const panel=document.getElementById('mobPayClientEl');
-  if(document.hidden){if(panel){_payAway=true;_payAwayTs=Date.now();}return;}
-  if(_payAway){_payAway=false;if(panel&&Date.now()-_payAwayTs>2000)showPaidPrompt();}
-});
+function _payLeft(){if(document.getElementById('mobPayClientEl')&&!_payAway){_payAway=true;_payAwayTs=Date.now();}}
+function _payReturn(){
+  if(!_payAway||document.hidden)return;
+  _payAway=false;
+  if(document.getElementById('mobPayClientEl')&&Date.now()-_payAwayTs>2000)showPaidPrompt();
+}
+document.addEventListener('visibilitychange',()=>{document.hidden?_payLeft():_payReturn();});
+window.addEventListener('blur',_payLeft);       // certains téléphones n'envoient pas « visibilitychange » quand Wave s'ouvre
+window.addEventListener('focus',_payReturn);
+window.addEventListener('pageshow',_payReturn);
 window.goPayMobile=()=>{
   if(!S.ticketSection){notify('⚠️','Section','Choisissez une destination.');return;}
   const recv=S.ticketBus||{},sec=S.ticketSection;
   recv.payNumber=recv.payNumber||recv.phone||'';
-  if(!recv.payNumber){notify('⚠️','Indisponible',"Ce receveur n'a pas de numéro pour recevoir Wave / Orange Money. Payez avec votre solde ou en espèces.");return;}
+  if(!recv.payNumber&&!recv.payOp){notify('⚠️','Indisponible',"Ce receveur n'accepte pas Wave / Orange Money. Payez avec votre solde ou en espèces.");return;}
   const op=recv.payOp==='orange'?'orange':'wave',opName=op==='orange'?'Orange Money':'Wave';
   const fee=mobileFee(),total=sec.price+fee;
   S._mobPay={op,total,name:recv.name||'receveur'};
@@ -5316,9 +5330,8 @@ window.goPayMobile=()=>{
     <div style="font-size:26px;font-weight:900;color:var(--y);">+ ${fmt(fee)} F</div>
     <div style="font-size:11px;color:#9bc;">commission TataPay</div>
   </div>
-  <div style="font-size:13px;line-height:1.8;color:#ddd;margin-bottom:12px;">1. Ouvrez <strong>${opName}</strong> et scannez le QR collé dans le bus, ou envoyez au numéro <strong style="color:var(--y);">${_escH(recv.payNumber)}</strong> (${_escH(recv.name||'receveur')}).<br>2. Envoyez <strong>le prix annoncé par le receveur + ${fmt(fee)} F</strong> (commission TataPay)${op==='orange'?'.':`. Les frais d'envoi de ${opName} (quelques francs) sont en plus, à votre charge.`}<br>3. Revenez ici et appuyez sur « J'ai payé ».</div>
+  <div style="font-size:13px;line-height:1.8;color:#ddd;margin-bottom:12px;">1. Touchez le bouton ci-dessous pour ouvrir <strong>${opName}</strong>.<br>2. Dans ${opName}, touchez <strong>Scanner</strong> et scannez le <strong>QR collé dans le bus</strong>. Ne tapez aucun numéro.<br>3. Payez <strong>le prix annoncé par le receveur + ${fmt(fee)} F</strong> (commission TataPay)${op==='orange'?'.':`. Les frais d'envoi de ${opName} (quelques francs) sont en plus, à votre charge.`}<br>4. Revenez ici (flèche ◀ de retour ou changement d'application) : la question « Vous avez payé ? » s'affiche toute seule. Appuyez sur « J'ai payé ».</div>
   <button onclick="openPayApp('${op}')" class="btn btn-full" style="margin-bottom:8px;background:${op==='orange'?'#FF6B00':'#1DA1F2'};color:#fff;border:none;">${op==='orange'?'🟠 Ouvrir Orange Money':'🌊 Ouvrir Wave'}</button>
-  <div style="margin-bottom:10px;"><button onclick="copyPayText('${String(recv.payNumber).replace(/[^0-9+]/g,'')}','Numéro')" class="btn btn-secondary btn-full">📋 Copier le numéro</button></div>
   <button id="mobPaidBtn" onclick="sendMobileRequest('${op}')" class="btn btn-primary btn-full">✅ J'ai payé</button>
   <div style="font-size:11px;color:#888;margin-top:10px;text-align:center;">Le receveur vérifie son paiement, puis votre ticket apparaît ici.</div>`;
   document.body.appendChild(div);
