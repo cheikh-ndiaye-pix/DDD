@@ -5569,16 +5569,39 @@ window.confirmMobileSale=async()=>{
     notify('📲','Enregistré !',fmt(amt)+' F · commission TataPay '+fmt(mobileFee())+' F à verser');
   }catch(e){loader('',false);if(btn)btn.disabled=false;notify('❌','Erreur',e.message);}
 };
+async function getLastVersementMs(){
+  // Heure du dernier versement d'aujourd'hui : la recette repart à 0 après chaque versement.
+  try{
+    const q=query(collection(db,'versements'),where('receiverUid','==',S.uid),where('date','==',new Date().toLocaleDateString('fr-FR')));
+    const sn=await getDocs(q);
+    let m=0;sn.docs.forEach(d=>{const t=d.data().ts?.toMillis?.();if(t&&t>m)m=t;});
+    return m;
+  }catch(e){console.warn('[lastVersement]',e);return 0;}
+}
 async function getCashToday(){
-  const q=query(collection(db,'tickets'),where('busUid','==',S.uid),where('payMode','==','especes'),where('date','==',new Date().toLocaleDateString('fr-FR')));
+  const today=new Date().toLocaleDateString('fr-FR');
+  const since=await getLastVersementMs();
+  // ticket compté seulement s'il est postérieur au dernier versement (ts absent = tout juste créé -> compté)
+  const after=d=>{const t=d.data().ts?.toMillis?.();return !since||!t||t>since;};
+  const q=query(collection(db,'tickets'),where('busUid','==',S.uid),where('payMode','==','especes'),where('date','==',today));
   const snap=await getDocs(q);
-  const tot=snap.docs.reduce((a,d)=>a+(d.data().price||0),0);
+  const docs=snap.docs.filter(after);
+  const tot=docs.reduce((a,d)=>a+(d.data().price||0),0);
   S.cashTodayTotal=tot;
-  return{tot,count:snap.size};
+  // Recette = tickets d'aujourd'hui faits depuis le dernier versement (repart à 0 après versement et à minuit)
+  try{
+    const qa=query(collection(db,'tickets'),where('busUid','==',S.uid),where('date','==',today));
+    const sa=await getDocs(qa);
+    const da=sa.docs.filter(after);
+    S.dayTotal=da.reduce((a,d)=>a+(d.data().price||0),0);S.dayCount=da.length;
+  }catch(e){console.warn('[dayTotal]',e);}
+  return{tot,count:docs.length};
 }
 function renderCashBox(){
   const el=document.getElementById('recvCashToday');if(!el||S.role!=='receiver')return;
-  {const cash=S.cashTodayTotal||0,cashN=S.cashTodayCount||0,today=S.profile?.today||0,cnt=S.profile?.count||0;
+  {const cash=S.cashTodayTotal||0,cashN=S.cashTodayCount||0,today=(S.dayTotal!=null?S.dayTotal:(S.profile?.today||0)),cnt=(S.dayCount!=null?S.dayCount:(S.profile?.count||0));
+   const _t=document.getElementById('recvTotalToday');if(_t&&S.dayTotal!=null)_t.textContent=fmt(today)+' F';
+   const _c=document.getElementById('recvTicketCount');if(_c&&S.dayCount!=null)_c.textContent=cnt;
    const dig=Math.max(0,today-cash),digN=Math.max(0,cnt-cashN);
    const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
    set('recvDigitalAmt',fmt(dig)+' F');set('recvDigitalN',digN+' ticket'+(digN>1?'s':''));
@@ -5920,7 +5943,7 @@ window.recvToggleGeo=()=>{
   btn.textContent='🛑 Arrêter le partage GPS';btn.style.background='linear-gradient(135deg,#DF0024,#B71C1C)';
   notify('📡','GPS','Partage de position démarré. Les passagers pourront suivre votre bus.');
 };
-async function refreshRecvStats(){if(S.role!=='receiver')return;const snap=await getDoc(doc(db,'users',S.uid));if(!snap.exists())return;const u=snap.data();S.profile={...S.profile,...u};document.getElementById('recvTotalToday').textContent=fmt(u.today||0)+' F';document.getElementById('recvTicketCount').textContent=u.count||0;const rb=document.getElementById('recvBalance');if(rb)rb.textContent=fmt(u.balance||0);refreshCashToday();}
+async function refreshRecvStats(){if(S.role!=='receiver')return;const snap=await getDoc(doc(db,'users',S.uid));if(!snap.exists())return;const u=snap.data();S.profile={...S.profile,...u};if(S.dayTotal==null){document.getElementById('recvTotalToday').textContent=fmt(u.today||0)+' F';document.getElementById('recvTicketCount').textContent=u.count||0;}const rb=document.getElementById('recvBalance');if(rb)rb.textContent=fmt(u.balance||0);refreshCashToday();}
 // ── Un rapport par versement : tickets vendus depuis le versement précédent ──
 // Renvoie l'heure du dernier versement (0 s'il n'y en a pas).
 async function loadRecvReports(){
