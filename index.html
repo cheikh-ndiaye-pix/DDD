@@ -3503,6 +3503,7 @@ function attachChNotifListener(){
       const fresh=!first&&t&&(now-t)<FRESH;
       // Les candidatures restent visibles dans l'onglet Receveur : on ne les marque jamais comme lues.
       const isCand=d.type==='receiver_candidature';
+      if(d.type==='descendre'){if(fresh){showChToast('descendre',d);}updateDoc(doc(db,'notifications',id),{read:true}).catch(()=>{});return;}
       const dupKey=d.type+'|'+(d.receiverUid||d.passenger||'');if(isCand||_chSeenKey.has(dupKey)){old+=0;}else if(fresh&&shown<3){_chSeenKey.add(dupKey);setTimeout(()=>_chSeenKey.delete(dupKey),30000);shown++;showChToast(d.type,d);playNotifSound();pushNative('TataPay — '+(d.type||'Notification'),d.message||d.receiverName||'');}
       else old++;
       if(!isCand)updateDoc(doc(db,'notifications',id),{read:true}).catch(()=>{});
@@ -4047,19 +4048,51 @@ window.addEventListener('online',()=>{setOnlineIndicator(true);notify('🟢','En
 window.addEventListener('offline',()=>{setOnlineIndicator(false);notify('🔴','Hors-ligne','Les paiements seront synchronisés au retour du réseau.');});
 
 function playChauffeurAlarm(){try{const ctx=_getCtx();const seq=[[0,1200,.22],[.28,900,.22],[.56,1200,.22],[.84,900,.22],[1.12,1500,.35]];seq.forEach(([s,f,d])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=f;o.type='square';g.gain.setValueAtTime(0,ctx.currentTime+s);g.gain.linearRampToValueAtTime(.6,ctx.currentTime+s+.02);g.gain.linearRampToValueAtTime(0,ctx.currentTime+s+d);o.start(ctx.currentTime+s);o.stop(ctx.currentTime+s+d+.05);});if(navigator.vibrate)navigator.vibrate([200,100,200,100,400]);}catch(e){}}
+
+// ===== Regroupement "Je veux descendre" (receveur + chauffeur) =====
+// 1 personne -> son nom ; 2 personnes -> les 2 noms ; 3 et plus -> "N personnes veulent descendre".
+// Une même personne qui rappuie ne compte qu'une fois.
+const _descAgg={recv:{map:new Map(),timer:null,snd:0},ch:{map:new Map(),timer:null,snd:0}};
+function descAggAdd(role,data){
+  const st=_descAgg[role];if(!st)return;
+  const key=(data.passenger||'Passager').trim().toLowerCase();
+  st.map.set(key,{name:data.passenger||'Passager',from:data.from||'',to:data.to||''});
+  descAggRender(role);
+  const now=Date.now();
+  if(now-st.snd>4000){st.snd=now;try{role==='ch'?playChauffeurAlarm():playDescendreSound();}catch(e){}}
+  clearTimeout(st.timer);st.timer=setTimeout(()=>descAggClear(role),180000);
+}
+window.descAggClear=(role)=>{
+  const st=_descAgg[role];if(!st)return;
+  st.map.clear();clearTimeout(st.timer);
+  document.getElementById('descAgg-'+role)?.remove();
+  document.getElementById('descAggOverlay')?.remove();
+};
+function descAggRender(role){
+  const st=_descAgg[role];const list=[...st.map.values()];const n=list.length;if(!n)return;
+  let title,sub='';
+  if(n===1){title=`${_escH(list[0].name)} veut descendre`;sub=list[0].to?'→ '+_escH(list[0].to):'';}
+  else if(n===2){title=`${_escH(list[0].name)} et ${_escH(list[1].name)} veulent descendre`;}
+  else{title=`${n} personnes veulent descendre`;}
+  const stack=document.getElementById(role==='ch'?'chToastStack':'recvToastStack');
+  if(stack){
+    let card=document.getElementById('descAgg-'+role);
+    if(!card){card=document.createElement('div');card.id='descAgg-'+role;card.className=role==='ch'?'ch-toast':'recv-toast';stack.appendChild(card);}
+    card.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="font-size:22px;">🛑</span><div style="font-weight:900;font-size:14px;color:#DF0024;">${title}</div></div>${sub?`<div style="font-size:12px;color:#ccc;margin-bottom:6px;">${sub}</div>`:''}<button onclick="descAggClear('${role}')" style="background:#DF0024;border:none;border-radius:10px;padding:8px 14px;color:#fff;font-weight:900;cursor:pointer;font-size:12px;">✓ Arrêt fait</button>`;
+  }
+  if(role==='ch'){
+    let ov=document.getElementById('descAggOverlay');
+    if(!ov){ov=document.createElement('div');ov.id='descAggOverlay';ov.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:linear-gradient(135deg,#DF0024,#7f1d1d);color:#fff;padding:22px 18px;text-align:center;animation:slideDown .35s ease;box-shadow:0 8px 24px rgba(223,0,36,.6);border-bottom:4px solid #FDEF42;';document.body.appendChild(ov);}
+    ov.innerHTML=`<div style="font-size:42px;margin-bottom:6px;animation:bellShake .5s ease infinite;">🛑</div><div style="font-weight:900;font-size:20px;letter-spacing:1px;">ARRÊT DEMANDÉ</div><div style="font-size:15px;margin-top:6px;font-weight:800;">${title}</div>${sub?`<div style="font-size:12px;margin-top:2px;opacity:.9;">${sub}</div>`:''}`;
+    clearTimeout(ov._t);ov._t=setTimeout(()=>ov.remove(),12000);
+  }
+  if(role==='recv'){const bell=document.getElementById('bellIcon');if(bell){bell.classList.remove('bell-anim');void bell.offsetWidth;bell.classList.add('bell-anim');}}
+}
 function showChToast(type,data){
   const stack=document.getElementById('chToastStack');if(!stack)return;
   const div=document.createElement('div');div.className='ch-toast';
   let icon='🔔',title='Alerte',body='',color='#059669';
-  if(type==='descendre'){
-    icon='🛑';title='🚨 ARRÊT DEMANDÉ !';body=`${data.passenger||'Passager'} veut descendre — ${data.from||''}→${data.to||''}`;color='#DF0024';
-    playChauffeurAlarm();
-    const ov=document.createElement('div');
-    ov.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:linear-gradient(135deg,#DF0024,#7f1d1d);color:#fff;padding:22px 18px;text-align:center;animation:slideDown .35s ease;box-shadow:0 8px 24px rgba(223,0,36,.6);border-bottom:4px solid #FDEF42;';
-    ov.innerHTML=`<div style="font-size:42px;margin-bottom:6px;animation:bellShake .5s ease infinite;">🛑</div><div style="font-weight:900;font-size:20px;letter-spacing:1px;">ARRÊT DEMANDÉ</div><div style="font-size:14px;margin-top:4px;font-weight:700;">${_escH(data.passenger||'Passager')}</div><div style="font-size:12px;margin-top:2px;opacity:.9;">${_escH(data.from||'')} → ${_escH(data.to||'')}</div><button onclick="this.parentElement.remove()" style="margin-top:12px;background:#fff;color:#DF0024;border:none;border-radius:10px;padding:10px 22px;font-weight:900;font-size:13px;cursor:pointer;font-family:'Space Grotesk',sans-serif;">✓ COMPRIS</button>`;
-    document.body.appendChild(ov);
-    setTimeout(()=>ov.remove(),12000);
-  }
+  if(type==='descendre'){descAggAdd('ch',data);return;}
   else if(type==='versement_alert'){icon='💸';title='Versement manquant';body=data.message||'Recettes non versées.';color='#DF0024';}
   else if(type==='fraud_alert'){icon='⚠️';title='Anomalie';body=data.message||'Activité suspecte.';color='#FF6B00';}
   else if(type==='bus_panne'){icon='🔧';title='Panne';body=data.message||'Problème bus.';color='#DF0024';}
@@ -4536,17 +4569,31 @@ async function arriveWatchStart(t){
 function bonRoute(t){try{if(S.role!=='passenger'||!t||!t.sn)return;if(localStorage.getItem('tatapay_bon_'+t.sn))return;const st=(typeof _tkStart==='function')?_tkStart(t):null;if(st&&Date.now()-st>10*60000)return;localStorage.setItem('tatapay_bon_'+t.sn,'1');const lang=S.aiLang||'wo',txt=(VC_TXT[lang]&&VC_TXT[lang].bonroute)||VC_TXT.fr.bonroute;setTimeout(()=>{try{aiSpeak(txt,'bonroute');}catch(e){}},1500);}catch(e){}}
 function showDescendBtn(t){activeTicketData=t;arriveWatchStart(t);bonRoute(t);document.getElementById('descendInfo').textContent=`${t.from}→${t.to} · ${t.price} FCFA`;document.getElementById('activeTicketBanner').style.display='block';document.getElementById('activeTicketLabel').textContent=`🚌 ${t.gie}/${t.vehicle} — ${t.from}→${t.to}`;}
 function hideDescendBtn(){arriveWatchStop();document.getElementById('descendBtn').style.display='none';document.getElementById('activeTicketBanner').style.display='none';activeTicketData=null;}
+let _descBusy=false;
+function _descKey(){const t=activeTicketData||{};return 'tp_desc_'+(S.uid||'')+'_'+(t.id||t.sn||((t.busUid||'')+'_'+(t.from||'')+'_'+(t.to||'')+'_'+(t.date||'')));}
+function _descUsed(){try{return parseInt(localStorage.getItem(_descKey())||'0')||0;}catch(e){return 0;}}
+function _descSetUsed(n){try{localStorage.setItem(_descKey(),String(n));}catch(e){}}
 window.demandDescendre=async()=>{
   if(!activeTicketData){const c=getCachedActiveTicket();if(c)activeTicketData=c;}
   if(!activeTicketData){notify('🎫','Aucun ticket actif','Achetez d\'abord un ticket pour prévenir le receveur.');return;}
-  const payload={type:'descendre',passenger:S.profile.name,from:activeTicketData.from,to:activeTicketData.to,vehicle:activeTicketData.vehicle||'',gie:activeTicketData.gie||'',read:false,ts:serverTimestamp()};
-  await addDoc(collection(db,'notifications'),{...payload,toUid:activeTicketData.busUid});
+  if(_descBusy)return;
+  const MAX=3,used=_descUsed();
+  if(used>=MAX){notify('🛑','Limite atteinte','Vous avez déjà prévenu '+MAX+' fois pour ce trajet.');return;}
+  _descBusy=true;
   try{
-    const rSnap=await getDoc(doc(db,'users',activeTicketData.busUid));
-    const chUid=rSnap.exists()?rSnap.data().chauffeurUid:null;
-    if(chUid){await addDoc(collection(db,'notifications'),{...payload,toUid:chUid});}
-  }catch(e){console.warn('descendre→chauffeur',e);}
-  notify('🛑','Signal envoyé !','Le receveur et le chauffeur ont été prévenus.');
+    const payload={type:'descendre',passenger:S.profile.name,from:activeTicketData.from,to:activeTicketData.to,vehicle:activeTicketData.vehicle||'',gie:activeTicketData.gie||'',read:false,ts:serverTimestamp()};
+    await addDoc(collection(db,'notifications'),{...payload,toUid:activeTicketData.busUid});
+    try{
+      const rSnap=await getDoc(doc(db,'users',activeTicketData.busUid));
+      const chUid=rSnap.exists()?rSnap.data().chauffeurUid:null;
+      if(chUid){await addDoc(collection(db,'notifications'),{...payload,toUid:chUid});}
+    }catch(e){console.warn('descendre→chauffeur',e);}
+    _descSetUsed(used+1);
+    const left=MAX-(used+1);
+    const inf=document.getElementById('descendInfo');if(inf)inf.textContent=`${activeTicketData.from}→${activeTicketData.to} · ${left} appui${left>1?'s':''} restant${left>1?'s':''}`;
+    notify('🛑','Signal envoyé !','Le receveur et le chauffeur ont été prévenus. ('+left+' appui'+(left>1?'s':'')+' restant'+(left>1?'s':'')+')');
+  }catch(e){notify('❌','Erreur','Signal non envoyé. Réessayez.');}
+  finally{_descBusy=false;}
 };
 window.showActiveTicket=()=>{if(activeTicketData)showTicketData(activeTicketData);};
 window.openWithdraw=()=>{resetWithdraw();{const ph=document.getElementById('wdPhone');if(ph)ph.value=S.profile?.phone||'';}document.getElementById('withdrawAvailable').textContent=fmt(S.profile?.balance||0)+' FCFA';openModal('modalWithdraw');};
@@ -5890,9 +5937,9 @@ function tpNativeInit(){
 if(document.readyState==='complete')tpNativeInit();else window.addEventListener('load',tpNativeInit);
 
 function attachPendingListener(){const q=query(collection(db,'pending'),where('busUid','==',S.uid));unsubPending=onSnapshot(q,snap=>{const _its=snap.docs.map(d=>({id:d.id,...d.data()}));_tpPending=_its;renderPendingList(_its);try{tpAutoMatch();}catch(e){console.warn('[autopay]',e);}});}
-function attachNotifListener(){const q=query(collection(db,'notifications'),where('toUid','==',S.uid),where('read','==',false));unsubNotif=onSnapshot(q,snap=>{const n=snap.docs.length;const badge=document.getElementById('bellBadge');if(badge){badge.textContent=n;badge.className='bell-badge'+(n>0?' show':'');}snap.docs.forEach(d=>{const data=d.data();showRecvToast(data.type,data);updateDoc(doc(db,'notifications',d.id),{read:true});});});}
+function attachNotifListener(){const q=query(collection(db,'notifications'),where('toUid','==',S.uid),where('read','==',false));unsubNotif=onSnapshot(q,snap=>{const n=snap.docs.length;const badge=document.getElementById('bellBadge');if(badge){badge.textContent=n;badge.className='bell-badge'+(n>0?' show':'');}snap.docs.forEach(d=>{const data=d.data();const t=data.ts?.toMillis?.();if(data.type==='descendre'&&t&&Date.now()-t>180000){updateDoc(doc(db,'notifications',d.id),{read:true});return;}showRecvToast(data.type,data);updateDoc(doc(db,'notifications',d.id),{read:true});});});}
 function playDescendreSound(){try{const ctx=_getCtx();[[0,880,.18],[.2,1100,.18],[.4,1320,.28]].forEach(([s,f,d])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,ctx.currentTime+s);g.gain.linearRampToValueAtTime(.5,ctx.currentTime+s+.02);g.gain.linearRampToValueAtTime(0,ctx.currentTime+s+d);o.start(ctx.currentTime+s);o.stop(ctx.currentTime+s+d+.05);});}catch(e){}}
-function showRecvToast(type,data){const stack=document.getElementById('recvToastStack');const div=document.createElement('div');div.className='recv-toast';let icon='🔔',title='Notification',body='',color='var(--orange)';if(type==='descendre'){icon='🛑';title='Passager veut descendre !';body=`${data.passenger||'—'} · ${data.from||''}→${data.to||''}`;color='#DF0024';playDescendreSound();}else if(type==='ticket_request'){icon='🎫';title='Nouvelle demande ticket';body=`${data.passenger||'—'} · ${data.price||0} FCFA`;}div.innerHTML=`<button onclick="this.closest('.recv-toast').remove()" style="position:absolute;top:8px;right:8px;background:none;border:none;cursor:pointer;color:#888;font-size:14px;">✕</button><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:18px;">${icon}</span><div style="font-weight:900;font-size:13px;color:${color};">${title}</div></div><div style="font-size:12px;color:#ccc;line-height:1.5;font-family:'JetBrains Mono',monospace;">${body}</div>`;stack.appendChild(div);const bell=document.getElementById('bellIcon');if(bell){bell.classList.remove('bell-anim');void bell.offsetWidth;bell.classList.add('bell-anim');}setTimeout(()=>{div.classList.add('out');setTimeout(()=>div.remove(),300);},type==='descendre'?8000:5000);}
+function showRecvToast(type,data){const stack=document.getElementById('recvToastStack');const div=document.createElement('div');div.className='recv-toast';let icon='🔔',title='Notification',body='',color='var(--orange)';if(type==='descendre'){descAggAdd('recv',data);return;}if(type==='ticket_request'){icon='🎫';title='Nouvelle demande ticket';body=`${data.passenger||'—'} · ${data.price||0} FCFA`;}div.innerHTML=`<button onclick="this.closest('.recv-toast').remove()" style="position:absolute;top:8px;right:8px;background:none;border:none;cursor:pointer;color:#888;font-size:14px;">✕</button><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:18px;">${icon}</span><div style="font-weight:900;font-size:13px;color:${color};">${title}</div></div><div style="font-size:12px;color:#ccc;line-height:1.5;font-family:'JetBrains Mono',monospace;">${body}</div>`;stack.appendChild(div);const bell=document.getElementById('bellIcon');if(bell){bell.classList.remove('bell-anim');void bell.offsetWidth;bell.classList.add('bell-anim');}setTimeout(()=>{div.classList.add('out');setTimeout(()=>div.remove(),300);},type==='descendre'?8000:5000);}
 function renderPendingList(items){const cont=document.getElementById('recvPending');if(!items.length){cont.innerHTML='<div style="text-align:center;color:#555;padding:16px 0;font-size:13px;">Aucune demande en attente.</div>';return;}cont.innerHTML=items.map(req=>`<div style="background:#FFD10010;border:1px solid #FFD10044;border-radius:18px;padding:14px 16px;margin-bottom:12px;"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><div style="font-size:28px;">⏳</div><div style="flex:1;"><div style="font-weight:900;font-size:14px;">${_escH(req.passengerName||'Passager')}</div><div style="color:#888;font-size:11px;font-family:'JetBrains Mono',monospace;">${_escH(req.from)}→${_escH(req.to)} · S${req.section}</div>${req.payMode==='mobile'?`<div style="color:#1DA1F2;font-size:12px;font-weight:800;margin-top:4px;">📲 Dit avoir payé ${fmt(req.clientPaid||req.price)} F par ${req.operator==='orange'?'Orange Money':'Wave'} — vérifiez votre téléphone</div>`:''}</div><div style="font-weight:900;font-size:18px;color:var(--y);">${req.price} F</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button onclick="recvRejectTicket('${req.id}')" style="background:linear-gradient(135deg,#DF0024,#B71C1C);border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">✗ Annuler</button><button onclick="recvConfirmTicket('${req.id}','${req.passengerUid}','${req.passengerId}','${_escH(req.passengerName)}','${_escH(req.from)}','${_escH(req.to)}','${req.section}',${req.price},'${req.busUid||S.uid}')" style="background:linear-gradient(135deg,var(--g),var(--gd));border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">${req.payMode==='mobile'?'✅ Paiement reçu':'✅ Confirmer'}</button></div></div>`).join('');}
 window.recvConfirmTicket=async(pendingId,paxUid,passengerId,passengerName,from,to,section,price,busUid)=>{
   price=parseInt(price);section=parseInt(section);loader('Validation…');
