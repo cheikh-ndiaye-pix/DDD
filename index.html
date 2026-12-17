@@ -5722,22 +5722,26 @@ const tpGet=()=>(_tpInboxMem||(_tpInboxMem=tpInbox().filter(e=>Date.now()-e.ts<=
 const tpSave=()=>{try{localStorage.setItem(TP_INBOX_KEY,JSON.stringify(tpGet().slice(-30)));}catch(e){}};
 window.tpIngest=(raw)=>{
   try{
-    if(!tpOn()||!raw)return;
+    if(!raw)return 'Message vide.';
+    if(!tpOn())return 'Paiement automatique désactivé sur cet appareil.';
     const p=tpParse(raw.text,raw.sender);
-    if(!p.amount||!p.dir)return;
+    if(!p.amount)return 'Montant non trouvé dans le message.';
+    if(!p.dir)return 'Type de message non reconnu.';
     const ts=raw.ts||Date.now();
     const id=tpHash((p.ref?p.op+p.ref:[p.op,p.dir,p.amount,(p.dir==='cancel'&&p.orig)||Math.floor(ts/60000)].join('|')));
     const box=tpGet();
-    if(box.some(e=>e.id===id))return;
+    if(box.some(e=>e.id===id))return 'Message déjà traité (doublon ignoré).';
     const ev={id,dir:p.dir,op:p.op,amount:p.amount,ts,done:false,orig:p.orig};
     box.push(ev);tpSave();
     if(S.role==='receiver'&&p.dir==='cancel')tpCancelAlert(ev);
     else if(S.role==='receiver'&&p.dir==='in')tpAutoMatch();
     else if(S.role==='passenger'&&p.dir==='out')tpPassengerAuto(ev);
-  }catch(e){console.warn('[autopay] ingest',e);}
+    if(p.dir==='cancel'&&S.role!=='receiver')return 'Aucune alerte : le compte connecté n\'est pas un receveur (rôle : '+(S.role||'non connecté')+').';
+    return 'Message pris en compte : '+p.dir+', '+p.amount+' F.';
+  }catch(e){console.warn('[autopay] ingest',e);return 'Erreur : '+e.message;}
 };
 // Test dans le navigateur : tpSimulate('Vous avez reçu 151 F de Test','wave')
-window.tpSimulate=(text,hint)=>tpIngest({text,sender:hint||'',ts:Date.now()});
+window.tpSimulate=(text,hint)=>window.tpIngest({text,sender:hint||'',ts:Date.now()});
 // ── Côté receveur : un transfert Wave / Orange Money a été annulé ──
 async function tpCancelAlert(ev){
   try{
