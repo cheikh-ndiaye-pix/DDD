@@ -603,6 +603,14 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         </div>
         <div id="recvAssignCard" style="display:none;background:linear-gradient(135deg,#009A4418,#0ea5e910);border:1.5px solid #009A4455;border-radius:16px;padding:14px 16px;margin-bottom:16px;"><div style="font-size:11px;color:#34d399;font-weight:900;letter-spacing:1.5px;margin-bottom:6px;">✅ MON BUS · DAKAR DEM DIKK</div><div id="recvAssignBody"></div></div>
         <button onclick="openMyDocs()" style="width:100%;background:#0ea5e918;border:1.5px solid #0ea5e966;border-radius:14px;padding:14px;color:#7dd3fc;font-weight:900;font-size:14px;font-family:'Space Grotesk',sans-serif;cursor:pointer;margin-bottom:16px;display:flex;align-items:center;justify-content:center;gap:10px;"><span style="font-size:20px;">📎</span> Mes documents (photo, CNI, diplôme, CV)</button>
+        <div id="recvAutoPayCard" style="background:linear-gradient(135deg,#1DA1F214,#7c3aed10);border:1.5px solid #1DA1F244;border-radius:16px;padding:14px 16px;margin-bottom:16px;">
+          <div style="font-weight:800;font-size:14px;margin-bottom:6px;">⚡ Détection automatique des paiements</div>
+          <div id="tpAutoStatus" style="font-size:12px;color:#9bc;line-height:1.6;margin-bottom:10px;"></div>
+          <div id="tpAutoBtns" style="display:none;gap:8px;flex-wrap:wrap;">
+            <button onclick="tpGrant()" class="btn btn-secondary" style="flex:1;font-size:12px;padding:10px;">🔓 Autoriser SMS / notifications</button>
+            <button onclick="tpToggle()" id="tpToggleBtn" class="btn btn-secondary" style="flex:1;font-size:12px;padding:10px;">⏸️ Désactiver</button>
+          </div>
+        </div>
         <div style="font-weight:800;font-size:15px;margin-bottom:10px;">⏳ Demandes en attente</div>
         <div id="recvPending"><div style="text-align:center;color:#555;padding:16px 0;font-size:13px;">Aucune demande.</div></div>
       </div>
@@ -629,12 +637,12 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <div class="tab-content" id="recvTab-historique">
       <div style="padding:20px;">
         <div style="font-weight:900;font-size:22px;margin-bottom:6px;">📜 Historique</div>
-        <div style="color:#888;font-size:12px;margin-bottom:14px;">Tous vos versements et actions en un coup d'œil.</div>
+        <div style="color:#888;font-size:12px;margin-bottom:14px;">Tous vos versements, tickets et commissions TataPay en un coup d'œil.</div>
         <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
           <button class="recv-hist-filter active" data-f="all" onclick="filterRecvHist('all')" style="flex:1;min-width:70px;background:#FF6B0022;border:1px solid #FF6B0066;color:#FF6B00;border-radius:10px;padding:8px;font-weight:800;font-size:11px;cursor:pointer;">Tout</button>
           <button class="recv-hist-filter" data-f="versement" onclick="filterRecvHist('versement')" style="flex:1;min-width:70px;background:#ffffff08;border:1px solid #ffffff20;color:#aaa;border-radius:10px;padding:8px;font-weight:800;font-size:11px;cursor:pointer;">💸 Versements</button>
           <button class="recv-hist-filter" data-f="ticket" onclick="filterRecvHist('ticket')" style="flex:1;min-width:70px;background:#ffffff08;border:1px solid #ffffff20;color:#aaa;border-radius:10px;padding:8px;font-weight:800;font-size:11px;cursor:pointer;">🎫 Tickets</button>
-          <button class="recv-hist-filter" data-f="action" onclick="filterRecvHist('action')" style="flex:1;min-width:70px;background:#ffffff08;border:1px solid #ffffff20;color:#aaa;border-radius:10px;padding:8px;font-weight:800;font-size:11px;cursor:pointer;">⚡ Actions</button>
+          <button class="recv-hist-filter" data-f="commission" onclick="filterRecvHist('commission')" style="flex:1;min-width:70px;background:#ffffff08;border:1px solid #ffffff20;color:#aaa;border-radius:10px;padding:8px;font-weight:800;font-size:11px;cursor:pointer;">🟡 Commission TataPay</button>
         </div>
         <div id="recvHistTotals" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;">
           <div style="background:#7c3aed15;border:1px solid #7c3aed44;border-radius:12px;padding:10px;">
@@ -644,6 +652,11 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
           <div style="background:#05966915;border:1px solid #05966944;border-radius:12px;padding:10px;">
             <div style="font-size:10px;color:#34d399;letter-spacing:1px;">ENCAISSÉ</div>
             <div style="font-weight:900;font-size:18px;color:#6ee7b7;font-family:'JetBrains Mono',monospace;" id="recvHistTotEnc">0 F</div>
+          </div>
+          <div style="grid-column:1/-1;background:#FDEF4212;border:1px solid #FDEF4244;border-radius:12px;padding:10px;">
+            <div style="font-size:10px;color:#FDEF42;letter-spacing:1px;">COMMISSION TATAPAY (ENCAISSEMENT NUMÉRIQUE)</div>
+            <div style="font-weight:900;font-size:18px;color:#FDEF42;font-family:'JetBrains Mono',monospace;" id="recvHistTotCom">0 F</div>
+            <div style="font-size:11px;color:#aaa;margin-top:2px;" id="recvHistComDue">Reste à verser : 0 F</div>
           </div>
         </div>
         <div id="recvNoVersHint" onclick="openRecvVersement()" style="display:none;cursor:pointer;background:#FF6B0015;border:1px solid #FF6B0044;border-radius:10px;padding:9px 12px;font-size:11.5px;color:#FF6B00;margin-bottom:14px;">Aucun reversement effectué. Utilisez le bouton « Verser à Dakar Dem Dikk ».</div>
@@ -914,6 +927,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <button class="admin-nav-btn active" onclick="switchAdminTab('dashboard')">📊 Dashboard</button>
     <button class="admin-nav-btn" onclick="switchAdminTab('users')">👥 Clients et receveurs</button>
     <button class="admin-nav-btn" onclick="switchAdminTab('withdrawals')">💸 Retraits</button>
+    <button class="admin-nav-btn" onclick="switchAdminTab('commission')">🟡 Commission TataPay</button>
     <button class="admin-nav-btn" onclick="switchAdminTab('voix')">🎙️ Voix IA</button>
   </div>
   <div style="flex:1;overflow-y:auto;padding:16px;">
@@ -971,6 +985,22 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         <button class="admin-action-btn" style="background:#ffffff10;color:#aaa;border:1px solid #ffffff20;" onclick="filterWithdrawals('all')">Tous</button>
       </div>
       <div id="adminWithdrawList"></div>
+    </div>
+    <div class="admin-tab" id="adminTab-commission">
+      <div style="font-weight:900;font-size:18px;margin-bottom:4px;">🟡 Commission TataPay</div>
+      <div style="color:#888;font-size:12px;margin-bottom:14px;">Toute notre commission est tracée ici, receveur par receveur.</div>
+      <div class="admin-stat-grid">
+        <div class="admin-stat"><div class="val" id="comToday">—</div><div class="lbl">Aujourd'hui (F)</div></div>
+        <div class="admin-stat"><div class="val" id="comMonth">—</div><div class="lbl">Ce mois (F)</div></div>
+        <div class="admin-stat"><div class="val" id="comTotalAll">—</div><div class="lbl">Total généré (F)</div></div>
+        <div class="admin-stat"><div class="val" id="comCount">—</div><div class="lbl">Opérations</div></div>
+        <div class="admin-stat"><div class="val" id="comDue" style="color:#FF6B00;">—</div><div class="lbl">À récupérer (F)</div></div>
+        <div class="admin-stat"><div class="val" id="comBalance">—</div><div class="lbl">Solde commission (F)</div></div>
+      </div>
+      <div style="font-weight:800;font-size:14px;margin:6px 0 10px;color:#aaa;">👥 Par receveur : argent encaissé et commission</div>
+      <div id="comByRecv"></div>
+      <div style="font-weight:800;font-size:14px;margin:18px 0 10px;color:#aaa;">🧾 Dernières commissions</div>
+      <div id="comList"></div>
     </div>
   </div>
 </div>
@@ -4065,7 +4095,7 @@ function attachPassNotifListener(){
 
 let adminAllUsers=[],adminAllWithdrawals=[];
 let adminCurrentRoleFilter='all',adminCurrentWdFilter='pending';
-window.switchAdminTab=(tab)=>{if(tab==='voix')renderAdminVoices();document.querySelectorAll('.admin-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.admin-nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('adminTab-'+tab)?.classList.add('active');document.querySelectorAll('.admin-nav-btn').forEach(b=>{const oc=b.getAttribute('onclick')||'';if(oc.includes("switchAdminTab('"+tab+"'"))b.classList.add('active');});};
+window.switchAdminTab=(tab)=>{if(tab==='voix')renderAdminVoices();if(tab==='commission')loadAdminCommission();document.querySelectorAll('.admin-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.admin-nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('adminTab-'+tab)?.classList.add('active');document.querySelectorAll('.admin-nav-btn').forEach(b=>{const oc=b.getAttribute('onclick')||'';if(oc.includes("switchAdminTab('"+tab+"'"))b.classList.add('active');});};
 // Annuaire public : uniquement nom + organisation des directeurs approuvés
 async function syncPublicDirecteurs(){
   try{
@@ -4224,23 +4254,34 @@ window.adminBulkDelete=async()=>{
 function renderWithdrawalsList(){let wds=adminAllWithdrawals;if(adminCurrentWdFilter!=='all')wds=wds.filter(w=>w.status===adminCurrentWdFilter);wds.sort((a,b)=>(b.requestedAt?.seconds||0)-(a.requestedAt?.seconds||0));const cont=document.getElementById('adminWithdrawList');cont.innerHTML=`<div style="color:#888;font-size:12px;margin-bottom:12px;">${wds.length} demande(s)</div>`;if(!wds.length){cont.innerHTML+='<div style="text-align:center;color:#555;padding:30px;font-size:13px;">Aucune demande</div>';return;}cont.innerHTML+=wds.map(w=>{const date=w.requestedAt?.toDate?.()?.toLocaleDateString('fr-FR')||'—';return`<div class="admin-user-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;"><div><div style="font-weight:800;">${_escH(w.name||'—')}</div><div style="font-size:11px;color:#888;">${_escH(w.walletId||'—')}</div>${w.phone?`<div style="font-size:12px;color:#7dd3fc;font-weight:700;">🌊 ${w.operator||'Wave'} → ${_escH(w.phone)}</div>`:''}<div style="font-size:11px;color:#888;">Ref: ${_escH(w.ref||'—')} · ${date}</div></div><div style="text-align:right;"><div style="font-weight:900;font-size:18px;color:#FDEF42;">${fmt(w.amount)} F</div>${statusBadge(w.status)}</div></div>${w.status==='pending'?`<div class="admin-action-row"><button class="admin-action-btn btn-approve" onclick="markWithdrawDone('${w.id}')">✅ Marquer traité</button><button class="admin-action-btn btn-reject" onclick="rejectWithdraw('${w.id}')">❌ Refuser</button></div>`:''}</div>`;}).join('');}
 window.comFillAll=()=>{document.getElementById('comAmt').value=S.adminBal||0;};
 window.loadAdminCommission=async()=>{
+  const setT=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
   try{
     const me=await getDoc(doc(db,'users',S.uid));
     S.adminBal=me.exists()?(me.data().balance||0):0;
-    document.getElementById('comBalance').textContent=fmt(S.adminBal);
-    const sn=await getDocs(collection(db,'commissions'));
+    setT('comBalance',fmt(S.adminBal));
+    const [sn,rsn]=await Promise.all([getDocs(collection(db,'commissions')),getDocs(query(collection(db,'users'),where('role','==','receiver')))]);
     const all=sn.docs.map(d=>d.data()).filter(c=>(c.commission||0)>0);
     const now=new Date();
     const d0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
     const m0=new Date(now.getFullYear(),now.getMonth(),1);
     const sum=a=>a.reduce((x,c)=>x+(c.commission||0),0);
     const inP=(c,s)=>{const t=c.ts?.toDate?.();return t&&t>=s;};
-    document.getElementById('comToday').textContent=fmt(sum(all.filter(c=>inP(c,d0))));
-    document.getElementById('comMonth').textContent=fmt(sum(all.filter(c=>inP(c,m0))));
-    document.getElementById('comTotalAll').textContent=fmt(sum(all));
-    document.getElementById('comCount').textContent=all.length;
-    const last=all.sort((a,b)=>(b.ts?.seconds||0)-(a.ts?.seconds||0)).slice(0,15);
-    document.getElementById('comList').innerHTML=last.length?last.map(c=>{const d=c.ts?.toDate?.()?.toLocaleString('fr-FR')||'—';return`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff08;"><div><div style="font-size:12px;color:#ccc;">Ticket ${fmt(c.amount||0)} F · ${_escH(c.gie||'—')} ${_escH(c.vehicle||'')}</div><div style="font-size:10px;color:#666;">${d}</div></div><div style="font-weight:900;color:#FDEF42;">+${fmt(c.commission)} F</div></div>`;}).join(''):'<div style="color:#555;text-align:center;padding:16px;font-size:13px;">Aucune commission pour l\'instant.</div>';
+    setT('comToday',fmt(sum(all.filter(c=>inP(c,d0)))));
+    setT('comMonth',fmt(sum(all.filter(c=>inP(c,m0)))));
+    setT('comTotalAll',fmt(sum(all)));
+    setT('comCount',all.length);
+    // Par receveur : encaissé, commission générée, reste à verser
+    const by={};
+    all.forEach(c=>{const k=c.receiverUid||'?';const r=by[k]||(by[k]={n:0,enc:0,com:0,name:c.receiverName||'',bus:((c.gie||'')+' '+(c.vehicle||'')).trim()});r.n++;r.enc+=c.amount||0;r.com+=c.commission||0;if(!r.name&&c.receiverName)r.name=c.receiverName;});
+    let totDue=0;
+    const rows=rsn.docs.map(d=>{const u=d.data();const b=by[d.id]||{n:0,enc:0,com:0};const due=Math.max(0,u.tatapayDue||0);totDue+=due;return{name:u.name||b.name||'—',bus:b.bus||((u.gie||'')+' '+(u.vehicle||'')).trim(),n:b.n,enc:b.enc,com:Math.max(b.com,due),due};}).filter(r=>r.n>0||r.due>0).sort((a,b)=>b.due-a.due||b.com-a.com);
+    setT('comDue',fmt(totDue));
+    const box=document.getElementById('comByRecv');
+    if(box)box.innerHTML=rows.length?rows.map(r=>`<div class="admin-user-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div style="min-width:0;"><div style="font-weight:800;font-size:14px;">${_escH(r.name)}</div><div style="font-size:11px;color:#888;">🚌 ${_escH(r.bus||'—')}</div><div style="font-size:12px;color:#7dd3fc;margin-top:4px;">📲 Encaissé : <strong>${fmt(r.enc)} F</strong> · ${r.n} ticket${r.n>1?'s':''}</div></div><div style="text-align:right;white-space:nowrap;"><div style="font-weight:900;font-size:16px;color:#FDEF42;">${fmt(r.com)} F</div><div style="font-size:10px;color:#888;">commission TataPay</div><div style="font-size:11px;font-weight:800;margin-top:3px;color:${r.due>0?'#FF6B00':'#34d399'};">${r.due>0?'⏳ reste à verser '+fmt(r.due)+' F':'✅ à jour'}</div></div></div></div>`).join(''):'<div style="color:#555;text-align:center;padding:16px;font-size:13px;">Aucun receveur n\'a encore généré de commission.</div>';
+    const last=all.sort((a,b)=>(b.ts?.seconds||0)-(a.ts?.seconds||0)).slice(0,20);
+    setT('comList','');
+    const lst=document.getElementById('comList');
+    if(lst)lst.innerHTML=last.length?last.map(c=>{const d=c.ts?.toDate?.()?.toLocaleString('fr-FR')||'—';const src=c.source==='mobile'?(c.operator==='orange'?'🟠 Orange Money':'🌊 Wave'):'💳 Portefeuille';return`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff08;"><div><div style="font-size:12px;color:#ccc;">${_escH(c.receiverName||'Receveur')} · ticket ${fmt(c.amount||0)} F · ${src}</div><div style="font-size:10px;color:#666;">${_escH(c.gie||'—')} ${_escH(c.vehicle||'')} · ${d}</div></div><div style="font-weight:900;color:#FDEF42;">+${fmt(c.commission)} F</div></div>`;}).join(''):'<div style="color:#555;text-align:center;padding:16px;font-size:13px;">Aucune commission pour l\'instant.</div>';
   }catch(e){notify('❌','Commission',e.code||e.message);}
 };
 window.adminWithdrawCommission=async()=>{
@@ -4331,24 +4372,22 @@ async function loadRecvHistorique(){
   cont.innerHTML='<div style="text-align:center;color:#555;padding:32px 0;font-size:13px;">Chargement…</div>';
   try{
     const items=[];
-    let totVers=0,totEnc=0;
+    let totVers=0,totEnc=0,totCom=0;
     try{
       const tkSnap=await getDocs(query(collection(db,'tickets'),where('busUid','==',S.uid),orderBy('ts','desc'),limit(200)));
-      tkSnap.docs.forEach(d=>{const t=d.data();totEnc+=t.price||0;const trajet=(t.from&&t.to)?`${t.from}→${t.to}`:'Trajet non renseigné';items.push({cat:'ticket',ts:t.ts,icon:'🎫',color:'#34d399',title:`Ticket vendu — ${t.passenger||'—'}`,sub:trajet,amt:`+${fmt(t.price||0)} F`});});
+      tkSnap.docs.forEach(d=>{const t=d.data();totEnc+=t.price||0;const trajet=(t.from&&t.to)?`${t.from}→${t.to}`:'Trajet non renseigné';items.push({cat:'ticket',ts:t.ts,icon:'🎫',color:'#34d399',title:`Ticket vendu — ${t.passenger||'—'}`,sub:trajet,amt:`+${fmt(t.price||0)} F`});if(t.payMode==='mobile'&&(t.commissionDue||0)>0){totCom+=t.commissionDue;items.push({cat:'commission',ts:t.ts,icon:'🟡',color:'#FDEF42',title:`Commission TataPay — ${t.passenger||'—'}`,sub:`${t.operator==='orange'?'🟠 Orange Money':'🌊 Wave'} · ticket ${fmt(t.price||0)} F`,amt:`-${fmt(t.commissionDue)} F`});}});
     }catch(e){console.warn('hist tickets',e);}
     try{
       const vSnap=await getDocs(query(collection(db,'versements'),where('receiverUid','==',S.uid),orderBy('ts','desc'),limit(100)));
-      vSnap.docs.forEach(d=>{const v=d.data();totVers+=v.amount||0;const st=v.status||'pending';const stCol=st==='confirmed'?'#34d399':st==='disputed'?'#DF0024':'#FF6B00';const stLbl=st==='confirmed'?'✅ Confirmé':st==='disputed'?'⚠️ Contesté':'⏳ En attente';items.push({cat:'versement',ts:v.ts,icon:'💸',color:'#c4b5fd',title:`Reversement au propriétaire — ${v.ownerName||'Propriétaire'}`,sub:`<span style="color:${stCol};font-weight:800;">${stLbl}</span>`,amt:`-${fmt(v.amount||0)} F`});});
+      vSnap.docs.forEach(d=>{const v=d.data();totVers+=v.amount||0;const st=v.status||'pending';const stCol=st==='confirmed'?'#34d399':st==='disputed'?'#DF0024':'#FF6B00';const stLbl=st==='confirmed'?'✅ Confirmé':st==='disputed'?'⚠️ Contesté':'⏳ En attente';items.push({cat:'versement',ts:v.ts,icon:'💸',color:'#c4b5fd',title:`Reversement au propriétaire — ${v.ownerName||'Propriétaire'}`,sub:`<span style="color:${stCol};font-weight:800;">${stLbl}</span>`,amt:`-${fmt(v.amount||0)} F`});if((v.tatapayFee||0)>0){items.push({cat:'commission',ts:v.ts,icon:'✅',color:'#34d399',title:'Commission TataPay remise',sub:'Remise à TataPay avec votre versement',amt:`${fmt(v.tatapayFee)} F`});}});
     }catch(e){console.warn('hist versements',e);}
-    try{
-      const nSnap=await getDocs(query(collection(db,'notifications'),where('toUid','==',S.uid),orderBy('ts','desc'),limit(80)));
-      nSnap.docs.forEach(d=>{const n=d.data();let icon='🔔',title='Notification',sub='';if(n.type==='descendre'){icon='🛑';title=`Passager veut descendre — ${n.passenger||'—'}`;sub=`${n.from||''}→${n.to||''}`;}else if(n.type==='ticket_request'){icon='📩';title=`Demande ticket — ${n.passenger||'—'}`;sub=`${n.price||0} FCFA`;}else if(n.type==='versement_confirmed'){icon='✅';title='Versement confirmé';sub=`${fmt(n.amount||0)} FCFA`;}else if(n.type==='versement_disputed'){icon='⚠️';title='Versement contesté';sub=n.reason||'—';}else if(n.type==='versement_alert'){icon='💸';title='Rappel versement';sub=n.message||'—';}else{return;}items.push({cat:'action',ts:n.ts,icon,color:'#fbbf24',title,sub,amt:''});});
-    }catch(e){console.warn('hist notifs',e);}
     items.sort((a,b)=>(b.ts?.toMillis?.()||0)-(a.ts?.toMillis?.()||0));
     let tkCount=0;
     _recvHistAll=items.filter(i=>{if(i.cat==='ticket'){tkCount++;return tkCount<=10;}return true;});
     document.getElementById('recvHistTotVers').textContent=fmt(totVers)+' F';
     document.getElementById('recvHistTotEnc').textContent=fmt(totEnc)+' F';
+    document.getElementById('recvHistTotCom').textContent=fmt(totCom)+' F';
+    document.getElementById('recvHistComDue').textContent='Reste à verser : '+fmt(Math.max(0,S.profile?.tatapayDue||0))+' F';
     const hint=document.getElementById('recvNoVersHint');if(hint)hint.style.display=totVers===0?'block':'none';
     renderRecvHistorique();
   }catch(e){cont.innerHTML='<div style="text-align:center;color:#DF0024;padding:20px;font-size:12px;">Erreur de chargement.</div>';console.error(e);}
@@ -5363,7 +5402,7 @@ async function commitTicketSale(paxUid,price,ticketBase,{pendingId=null,offline=
     if(!commission)return;
     X.update(doc(db,'users',adminUid),{balance:increment(commission),opCol:'tickets',opId:tkRef.id});
     X.set(doc(collection(db,'users',adminUid,'history')),{type:'commission',label:`Commission ${Math.round(COMMISSION_RATE*1000)/10}% — ${S.profile.gie||'—'}/${S.profile.vehicle||'—'} — ${tkRef.id}`,amount:commission,ref:tkRef.id,ts:serverTimestamp()});
-    X.set(doc(db,'commissions',tkRef.id),{ref:tkRef.id,amount:price,commission,receiverAmt:price-commission,rate:COMMISSION_RATE,receiverUid:S.uid,passengerUid:paxUid,gie:S.profile.gie||'',vehicle:S.profile.vehicle||'',source:'wallet',ts:serverTimestamp()});
+    X.set(doc(db,'commissions',tkRef.id),{ref:tkRef.id,amount:price,commission,receiverAmt:price-commission,rate:COMMISSION_RATE,receiverUid:S.uid,receiverName:S.profile?.name||'',passengerUid:paxUid,gie:S.profile.gie||'',vehicle:S.profile.vehicle||'',source:'wallet',ts:serverTimestamp()});
   };
   if(offline){
     // WriteBatch : contrairement à runTransaction, ça fonctionne hors-ligne
@@ -5453,6 +5492,7 @@ async function commitMobileSale(ticketBase,op,paxUid='',pendingId=null){
   const batch=writeBatch(db);
   batch.set(tkRef,ticket);
   batch.update(doc(db,'users',S.uid),{today:increment(ticketBase.price),count:increment(1),cashDue:increment(ticketBase.price),tatapayDue:increment(fee)});
+  batch.set(doc(db,'commissions',tkRef.id),{ref:tkRef.id,amount:ticketBase.price,commission:fee,receiverAmt:ticketBase.price,receiverUid:S.uid,receiverName:S.profile?.name||'',passengerUid:paxUid||'',gie:S.profile?.gie||'',vehicle:S.profile?.vehicle||'',source:'mobile',operator:op,ts:serverTimestamp()});
   if(paxUid){ // le client a un compte : le ticket apparaît dans son application + notification
     batch.set(doc(collection(db,'users',paxUid,'tickets')),{...ticket,ticketId:tkRef.id});
     batch.set(doc(collection(db,'notifications')),{toUid:paxUid,type:'ticket_validated',passenger:ticketBase.passenger,read:false,ts:serverTimestamp()});
@@ -5652,7 +5692,116 @@ window.confirmScan=async()=>{
   }catch(e){loader('',false);notify('❌','Erreur',e.message);}
 };
 window.rejectScan=async()=>{if(!currentScanReq)return;await deleteDoc(doc(db,'pending',currentScanReq.id));document.getElementById('scanPanelEl')?.remove();currentScanReq=null;notify('❌','Rejeté','Demande annulée.');};
-function attachPendingListener(){const q=query(collection(db,'pending'),where('busUid','==',S.uid));unsubPending=onSnapshot(q,snap=>{renderPendingList(snap.docs.map(d=>({id:d.id,...d.data()})));});}
+// ══ DÉTECTION AUTOMATIQUE DES PAIEMENTS WAVE / ORANGE MONEY ══
+// L'application Android (Capacitor + plugin PaymentListener) transmet le texte des SMS / notifications
+// Wave et Orange Money. Ici on lit le montant, on le rapproche d'une demande « J'ai payé » en attente
+// et on valide le ticket tout seul. Côté client, un paiement envoyé déclenche « J'ai payé » automatiquement.
+const TP_AUTO_KEY='tp_autopay',TP_INBOX_KEY='tp_pay_inbox',TP_WINDOW=15*60*1000;
+let _tpPending=[],_tpBusy=false;
+const _tpUsed=new Set();
+const tpOn=()=>{try{return localStorage.getItem(TP_AUTO_KEY)!=='0';}catch(e){return true;}};
+function tpHash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return (h>>>0).toString(36);}
+function tpParse(text,hint){
+  const t=String(text||''),low=t.toLowerCase(),all=low+' '+String(hint||'').toLowerCase();
+  const m=t.match(/(\d{1,3}(?:[\s\u00a0\u202f.,]\d{3})+|\d+)(?:[.,]\d{1,2})?\s*(?:f\s?cfa|fcfa|cfa|xof|f)(?![a-z])/i);
+  const amount=m?parseInt(m[1].replace(/[\s\u00a0\u202f.,]/g,''),10):null;
+  const isIn=/re[cç]u|vous a (?:envoy|transf)|received|cr[ée]dit|d[ée]p[oô]t/.test(low);
+  const isOut=/vous avez (?:envoy|pay|transf)|envoy[ée]e? [àa] |paiement (?:effectu|de )|you (?:sent|paid)|d[ée]bit|transfert (?:effectu|vers)/.test(low);
+  const dir=isIn&&!isOut?'in':isOut&&!isIn?'out':isIn?'in':null;
+  const op=/wave/.test(all)?'wave':/orange|\bom\b/.test(all)?'orange':null;
+  const rm=t.match(/(?:\bid\b|r[ée]f(?:[ée]rence)?|trans(?:action)?|txn?)\s*[:#.\-]?\s*([A-Z0-9][A-Z0-9._-]{5,})/i);
+  return{amount,dir,op,ref:rm?rm[1]:null};
+}
+function tpInbox(){try{return JSON.parse(localStorage.getItem(TP_INBOX_KEY)||'[]');}catch(e){return[];}}
+let _tpInboxMem=null;
+const tpGet=()=>(_tpInboxMem||(_tpInboxMem=tpInbox().filter(e=>Date.now()-e.ts<=TP_WINDOW)));
+const tpSave=()=>{try{localStorage.setItem(TP_INBOX_KEY,JSON.stringify(tpGet().slice(-30)));}catch(e){}};
+window.tpIngest=(raw)=>{
+  try{
+    if(!tpOn()||!raw)return;
+    const p=tpParse(raw.text,raw.sender);
+    if(!p.amount||!p.dir)return;
+    const ts=raw.ts||Date.now();
+    const id=tpHash((p.ref?p.op+p.ref:[p.op,p.dir,p.amount,Math.floor(ts/60000)].join('|')));
+    const box=tpGet();
+    if(box.some(e=>e.id===id))return;
+    const ev={id,dir:p.dir,op:p.op,amount:p.amount,ts,done:false};
+    box.push(ev);tpSave();
+    if(S.role==='receiver'&&p.dir==='in')tpAutoMatch();
+    else if(S.role==='passenger'&&p.dir==='out')tpPassengerAuto(ev);
+  }catch(e){console.warn('[autopay] ingest',e);}
+};
+// Test dans le navigateur : tpSimulate('Vous avez reçu 151 F de Test','wave')
+window.tpSimulate=(text,hint)=>tpIngest({text,sender:hint||'',ts:Date.now()});
+// ── Côté receveur : rapprochement SMS reçu ⇄ demande en attente ──
+async function tpAutoMatch(){
+  if(_tpBusy||S.role!=='receiver'||!tpOn())return;
+  const now=Date.now();
+  const inbox=tpGet().filter(e=>e.dir==='in'&&!e.done&&now-e.ts<=TP_WINDOW).sort((a,b)=>a.ts-b.ts);
+  if(!inbox.length||!_tpPending.length)return;
+  const pend=_tpPending.filter(r=>r.payMode==='mobile'&&!_tpUsed.has(r.id)).map(r=>({...r,_t:r.ts?.toMillis?.()||now})).sort((a,b)=>a._t-b._t);
+  if(!pend.length)return;
+  _tpBusy=true;
+  try{
+    for(const ev of inbox){
+      const cands=pend.filter(r=>!_tpUsed.has(r.id)&&(!ev.op||(r.operator==='orange'?'orange':'wave')===ev.op)&&(ev.amount===(r.clientPaid||r.price)||ev.amount===r.price)&&Math.abs(r._t-ev.ts)<=TP_WINDOW);
+      if(!cands.length)continue;
+      const same=inbox.filter(e=>!e.done&&e.amount===ev.amount&&e.op===ev.op).length;
+      if(cands.length>1&&same<cands.length){
+        if(!ev.warned){ev.warned=true;tpSave();notify('⚠️','Plusieurs demandes',cands.length+' demandes de '+fmt(ev.amount)+' F : validez-les à la main.');}
+        continue;
+      }
+      const r=cands[0];_tpUsed.add(r.id);
+      const claim=doc(db,'smsPayments',ev.id);
+      try{
+        await runTransaction(db,async(tx)=>{const sn=await tx.get(claim);if(sn.exists())throw new Error('dup');tx.set(claim,{receiverUid:S.uid,pendingId:r.id,amount:ev.amount,op:ev.op||'',ts:serverTimestamp()});});
+      }catch(e){
+        ev.done=true;tpSave();
+        if(e.message!=='dup'){console.warn('[autopay] claim',e);_tpUsed.delete(r.id);notify('📲','Paiement détecté',fmt(ev.amount)+' F reçus : validez la demande à la main.');}
+        continue;
+      }
+      notify('⚡','Paiement détecté',fmt(ev.amount)+' F de '+(r.passengerName||'passager')+' · validation automatique');
+      await recvConfirmTicket(r.id,r.passengerUid,r.passengerId,r.passengerName,r.from,r.to,r.section,r.price,S.uid);
+      ev.done=true;tpSave();
+      try{const chk=await getDoc(doc(db,'pending',r.id));if(chk.exists()){_tpUsed.delete(r.id);await deleteDoc(claim);}}catch(e){}
+    }
+  }finally{_tpBusy=false;}
+}
+// ── Côté passager : le paiement envoyé déclenche « J'ai payé » tout seul ──
+function tpPassengerAuto(ev){
+  const mp=S._mobPay;
+  if(!mp||!document.getElementById('mobPayClientEl'))return;
+  if(ev.op&&mp.op&&ev.op!==mp.op)return;
+  if(ev.amount!==mp.total||Date.now()-ev.ts>10*60*1000)return;
+  ev.done=true;tpSave();
+  closePaidPrompt();
+  notify('⚡','Paiement détecté','Envoi automatique de votre demande…');
+  sendMobileRequest(mp.op);
+}
+// ── Pont avec l'application Android ──
+const tpPlugin=()=>window.Capacitor?.Plugins?.PaymentListener||null;
+async function tpDrain(){const P=tpPlugin();if(!P)return;try{const r=await P.drain();(r?.events||[]).forEach(tpIngest);}catch(e){}}
+async function tpRenderCard(){
+  const st=document.getElementById('tpAutoStatus'),btns=document.getElementById('tpAutoBtns'),tb=document.getElementById('tpToggleBtn');
+  if(!st)return;
+  const P=tpPlugin();
+  if(!P){st.innerHTML='Disponible dans l\'application Android TataPay : elle lit les SMS Wave / Orange Money reçus et valide les tickets toute seule.';if(btns)btns.style.display='none';return;}
+  let a={sms:false,notif:false};try{a=await P.status();}catch(e){}
+  st.innerHTML=(tpOn()?'🟢 Activée':'⏸️ En pause')+' · SMS : '+(a.sms?'✅':'❌')+' · Notifications : '+(a.notif?'✅':'❌');
+  if(btns)btns.style.display='flex';if(tb)tb.textContent=tpOn()?'⏸️ Désactiver':'▶️ Activer';
+}
+window.tpToggle=()=>{try{localStorage.setItem(TP_AUTO_KEY,tpOn()?'0':'1');}catch(e){}tpRenderCard();};
+window.tpGrant=async()=>{const P=tpPlugin();if(!P)return;try{await P.requestPermissions();await P.openNotificationAccess();}catch(e){}setTimeout(tpRenderCard,1500);};
+function tpNativeInit(){
+  const P=tpPlugin();tpRenderCard();if(!P)return;
+  try{P.addListener('payment',()=>tpDrain());}catch(e){}
+  tpDrain();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tpDrain();tpRenderCard();}});
+  setInterval(()=>{if(!document.hidden)tpDrain();},5000);
+}
+if(document.readyState==='complete')tpNativeInit();else window.addEventListener('load',tpNativeInit);
+
+function attachPendingListener(){const q=query(collection(db,'pending'),where('busUid','==',S.uid));unsubPending=onSnapshot(q,snap=>{const _its=snap.docs.map(d=>({id:d.id,...d.data()}));_tpPending=_its;renderPendingList(_its);try{tpAutoMatch();}catch(e){console.warn('[autopay]',e);}});}
 function attachNotifListener(){const q=query(collection(db,'notifications'),where('toUid','==',S.uid),where('read','==',false));unsubNotif=onSnapshot(q,snap=>{const n=snap.docs.length;const badge=document.getElementById('bellBadge');if(badge){badge.textContent=n;badge.className='bell-badge'+(n>0?' show':'');}snap.docs.forEach(d=>{const data=d.data();showRecvToast(data.type,data);updateDoc(doc(db,'notifications',d.id),{read:true});});});}
 function playDescendreSound(){try{const ctx=_getCtx();[[0,880,.18],[.2,1100,.18],[.4,1320,.28]].forEach(([s,f,d])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,ctx.currentTime+s);g.gain.linearRampToValueAtTime(.5,ctx.currentTime+s+.02);g.gain.linearRampToValueAtTime(0,ctx.currentTime+s+d);o.start(ctx.currentTime+s);o.stop(ctx.currentTime+s+d+.05);});}catch(e){}}
 function showRecvToast(type,data){const stack=document.getElementById('recvToastStack');const div=document.createElement('div');div.className='recv-toast';let icon='🔔',title='Notification',body='',color='var(--orange)';if(type==='descendre'){icon='🛑';title='Passager veut descendre !';body=`${data.passenger||'—'} · ${data.from||''}→${data.to||''}`;color='#DF0024';playDescendreSound();}else if(type==='ticket_request'){icon='🎫';title='Nouvelle demande ticket';body=`${data.passenger||'—'} · ${data.price||0} FCFA`;}div.innerHTML=`<button onclick="this.closest('.recv-toast').remove()" style="position:absolute;top:8px;right:8px;background:none;border:none;cursor:pointer;color:#888;font-size:14px;">✕</button><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:18px;">${icon}</span><div style="font-weight:900;font-size:13px;color:${color};">${title}</div></div><div style="font-size:12px;color:#ccc;line-height:1.5;font-family:'JetBrains Mono',monospace;">${body}</div>`;stack.appendChild(div);const bell=document.getElementById('bellIcon');if(bell){bell.classList.remove('bell-anim');void bell.offsetWidth;bell.classList.add('bell-anim');}setTimeout(()=>{div.classList.add('out');setTimeout(()=>div.remove(),300);},type==='descendre'?8000:5000);}
