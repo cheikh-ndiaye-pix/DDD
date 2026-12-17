@@ -632,24 +632,24 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     </div>
 
     <div class="tab-content" id="recvTab-tickets">
-      <div style="padding:20px;"><div style="font-weight:900;font-size:22px;margin-bottom:18px;">🎫 Tickets Émis</div><div id="recvTicketsList"></div><div id="recvReports" style="margin-top:22px;"></div></div>
+      <div style="padding:20px;"><div style="font-weight:900;font-size:22px;margin-bottom:18px;">🎫 Tickets Émis</div><div id="recvTicketsList"></div></div>
     </div>
     <div class="tab-content" id="recvTab-historique">
       <div style="padding:20px;">
         <div style="font-weight:900;font-size:22px;margin-bottom:6px;">📜 Historique</div>
-        <div style="color:#888;font-size:12px;margin-bottom:14px;">Tous vos versements, tickets et commissions TataPay en un coup d'œil.</div>
-        <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
+        <div style="color:#888;font-size:12px;margin-bottom:14px;">Vos rapports de versement et les commissions TataPay.</div>
+        <div style="display:none;">
           <button class="recv-hist-filter active" data-f="all" onclick="filterRecvHist('all')" style="flex:1;min-width:70px;background:#FF6B0022;border:1px solid #FF6B0066;color:#FF6B00;border-radius:10px;padding:8px;font-weight:800;font-size:11px;cursor:pointer;">Tout</button>
           <button class="recv-hist-filter" data-f="versement" onclick="filterRecvHist('versement')" style="flex:1;min-width:70px;background:#ffffff08;border:1px solid #ffffff20;color:#aaa;border-radius:10px;padding:8px;font-weight:800;font-size:11px;cursor:pointer;">💸 Versements</button>
           <button class="recv-hist-filter" data-f="ticket" onclick="filterRecvHist('ticket')" style="flex:1;min-width:70px;background:#ffffff08;border:1px solid #ffffff20;color:#aaa;border-radius:10px;padding:8px;font-weight:800;font-size:11px;cursor:pointer;">🎫 Tickets</button>
           <button class="recv-hist-filter" data-f="commission" onclick="filterRecvHist('commission')" style="flex:1;min-width:70px;background:#ffffff08;border:1px solid #ffffff20;color:#aaa;border-radius:10px;padding:8px;font-weight:800;font-size:11px;cursor:pointer;">🟡 Commission TataPay</button>
         </div>
         <div id="recvHistTotals" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;">
-          <div style="background:#7c3aed15;border:1px solid #7c3aed44;border-radius:12px;padding:10px;">
+          <div style="display:none;background:#7c3aed15;border:1px solid #7c3aed44;border-radius:12px;padding:10px;">
             <div style="font-size:10px;color:#a78bfa;letter-spacing:1px;">VERSÉ AU TOTAL</div>
             <div style="font-weight:900;font-size:18px;color:#c4b5fd;font-family:'JetBrains Mono',monospace;" id="recvHistTotVers">0 F</div>
           </div>
-          <div style="background:#05966915;border:1px solid #05966944;border-radius:12px;padding:10px;">
+          <div style="display:none;">
             <div style="font-size:10px;color:#34d399;letter-spacing:1px;">ENCAISSÉ</div>
             <div style="font-weight:900;font-size:18px;color:#6ee7b7;font-family:'JetBrains Mono',monospace;" id="recvHistTotEnc">0 F</div>
           </div>
@@ -660,6 +660,8 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
           </div>
         </div>
         <div id="recvNoVersHint" onclick="openRecvVersement()" style="display:none;cursor:pointer;background:#FF6B0015;border:1px solid #FF6B0044;border-radius:10px;padding:9px 12px;font-size:11.5px;color:#FF6B00;margin-bottom:14px;">Aucun reversement effectué. Utilisez le bouton « Verser à Dakar Dem Dikk ».</div>
+        <div id="recvReports" style="margin-bottom:22px;"></div>
+        <div style="font-weight:900;font-size:18px;margin-bottom:10px;">🟡 Commission TataPay</div>
         <div id="recvHistoriqueList"><div style="text-align:center;color:#555;padding:32px 0;font-size:13px;">Chargement…</div></div>
       </div>
     </div>
@@ -4364,9 +4366,10 @@ window.switchRecvTab=(tab)=>{
   if(tab==='bus')loadRecvAvailableBus();
   if(tab==='historique')loadRecvHistorique();
 };
-let _recvHistAll=[],_recvHistFilter='all';
+let _recvHistAll=[],_recvHistFilter='commission';
 window.filterRecvHist=(f)=>{_recvHistFilter=f;document.querySelectorAll('.recv-hist-filter').forEach(b=>{const on=b.dataset.f===f;b.style.background=on?'#FF6B0022':'#ffffff08';b.style.borderColor=on?'#FF6B0066':'#ffffff20';b.style.color=on?'#FF6B00':'#aaa';b.classList.toggle('active',on);});renderRecvHistorique();};
 async function loadRecvHistorique(){
+  loadRecvReports();
   const cont=document.getElementById('recvHistoriqueList');
   if(!cont)return;
   cont.innerHTML='<div style="text-align:center;color:#555;padding:32px 0;font-size:13px;">Chargement…</div>';
@@ -4388,7 +4391,7 @@ async function loadRecvHistorique(){
     document.getElementById('recvHistTotEnc').textContent=fmt(totEnc)+' F';
     document.getElementById('recvHistTotCom').textContent=fmt(totCom)+' F';
     document.getElementById('recvHistComDue').textContent='Reste à verser : '+fmt(Math.max(0,S.profile?.tatapayDue||0))+' F';
-    const hint=document.getElementById('recvNoVersHint');if(hint)hint.style.display=totVers===0?'block':'none';
+    const hint=document.getElementById('recvNoVersHint');if(hint)hint.style.display='none';
     renderRecvHistorique();
   }catch(e){cont.innerHTML='<div style="text-align:center;color:#DF0024;padding:20px;font-size:12px;">Erreur de chargement.</div>';console.error(e);}
 }
