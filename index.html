@@ -1191,6 +1191,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <div id="ticketStep3" style="display:none;">
       <div style="font-weight:900;font-size:20px;margin-bottom:16px;">Étape 3 · En attente…</div>
       <div style="background:#FFD10010;border:2px dashed var(--y);border-radius:18px;padding:24px;text-align:center;margin-bottom:18px;animation:pulse 2s ease-in-out infinite;"><div style="font-size:48px;margin-bottom:8px;">⏳</div><div style="font-weight:900;font-size:16px;color:var(--y);">En attente du receveur…</div></div>
+      <button class="btn btn-secondary btn-full" id="btnCancelReq" onclick="cancelMobileRequest()" style="margin-bottom:14px;">✋ Annuler ma demande</button>
       <div class="ticket-thermal"><div class="t-header">🚌 TATAPAY</div><div style="font-size:11px;line-height:1.9;"><span id="pv_gie">—</span> = <span id="pv_vehicle">—</span> = Ligne:<span id="pv_ligne">—</span><br>Trajet: <span id="pv_trajet">—</span><br>Section: <span id="pv_section">—</span> == Prix: <span id="pv_price">—</span> FCFA</div><div class="t-sn">Zone:<span id="pv_zone">—</span></div></div>
     </div>
   </div>
@@ -5294,9 +5295,11 @@ window.sendMobileRequest=async(op)=>{
 // (ou un message de refus), sans que le passager ait besoin de rafraîchir manuellement.
 let unsubTicketWait=null;
 function attachTicketWaitListener(pendingId,ticketRequestSentAt){
+  S._pendingId=pendingId;S._selfCancel=false;
   if(unsubTicketWait)unsubTicketWait();
   unsubTicketWait=onSnapshot(doc(db,'pending',pendingId),async(snap)=>{
     if(snap.exists())return; // toujours en attente du receveur
+    if(S._selfCancel){S._selfCancel=false;if(unsubTicketWait){unsubTicketWait();unsubTicketWait=null;}return;} // annulée par le client lui-même
     if(unsubTicketWait){unsubTicketWait();unsubTicketWait=null;}
     try{
       const tkSnap=await getDocs(query(collection(db,'users',S.uid,'tickets'),orderBy('ts','desc'),limit(1)));
@@ -5317,6 +5320,31 @@ function attachTicketWaitListener(pendingId,ticketRequestSentAt){
     }catch(e){console.warn('[ticketWait]',e);resetFlow();document.getElementById('modalTicketFlow').style.display='none';}
   });
 }
+// ══ ANNULATION PAR LE CLIENT : la demande disparaît et le receveur est alerté ══
+window.cancelMobileRequest=async()=>{
+  const pid=S._pendingId;if(!pid)return;
+  const btn=document.getElementById('btnCancelReq');if(btn?.disabled)return;if(btn)btn.disabled=true;
+  loader('Annulation…');
+  try{
+    const ref=doc(db,'pending',pid);
+    const snap=await getDoc(ref);
+    if(!snap.exists()){
+      loader('',false);if(btn)btn.disabled=false;
+      notify('ℹ️','Déjà traitée','Le receveur a déjà traité votre demande.');return;
+    }
+    const r=snap.data();
+    S._selfCancel=true;setTimeout(()=>{S._selfCancel=false;},2000);
+    try{await deleteDoc(ref);}
+    catch(e1){await updateDoc(ref,{cancelled:true,cancelledAt:serverTimestamp()});} // repli si la suppression est refusée
+    try{
+      await addDoc(collection(db,'notifications'),{toUid:r.busUid,type:'ticket_cancel',passenger:r.passengerName||S.profile?.name||'',from:r.from||'',to:r.to||'',price:r.price||0,payMode:r.payMode||'',operator:r.operator||'',clientPaid:r.clientPaid||0,read:false,ts:serverTimestamp()});
+    }catch(e2){console.warn('[cancel] notif',e2);}
+    if(unsubTicketWait){unsubTicketWait();unsubTicketWait=null;}
+    S._pendingId=null;loader('',false);
+    document.getElementById('modalTicketFlow').style.display='none';resetFlow();
+    notify('✅','Demande annulée',r.payMode==='mobile'?'Le receveur est prévenu. Si vous avez déjà payé, demandez-lui le remboursement.':'Le receveur est prévenu.');
+  }catch(e){S._selfCancel=false;loader('',false);if(btn)btn.disabled=false;notify('❌','Annulation impossible',e.message);}
+};
 let currentScanReq=null;
 window.showScanPanel=async(walletId,qrBal,qrTs,qrUid)=>{
   document.getElementById('scanPanelEl')?.remove();loader('Recherche passager…');
@@ -5801,10 +5829,10 @@ function tpNativeInit(){
 }
 if(document.readyState==='complete')tpNativeInit();else window.addEventListener('load',tpNativeInit);
 
-function attachPendingListener(){const q=query(collection(db,'pending'),where('busUid','==',S.uid));unsubPending=onSnapshot(q,snap=>{const _its=snap.docs.map(d=>({id:d.id,...d.data()}));_tpPending=_its;renderPendingList(_its);try{tpAutoMatch();}catch(e){console.warn('[autopay]',e);}});}
+function attachPendingListener(){const q=query(collection(db,'pending'),where('busUid','==',S.uid));unsubPending=onSnapshot(q,snap=>{const _its=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.cancelled);_tpPending=_its;renderPendingList(_its);try{tpAutoMatch();}catch(e){console.warn('[autopay]',e);}});}
 function attachNotifListener(){const q=query(collection(db,'notifications'),where('toUid','==',S.uid),where('read','==',false));unsubNotif=onSnapshot(q,snap=>{const n=snap.docs.length;const badge=document.getElementById('bellBadge');if(badge){badge.textContent=n;badge.className='bell-badge'+(n>0?' show':'');}snap.docs.forEach(d=>{const data=d.data();showRecvToast(data.type,data);updateDoc(doc(db,'notifications',d.id),{read:true});});});}
 function playDescendreSound(){try{const ctx=_getCtx();[[0,880,.18],[.2,1100,.18],[.4,1320,.28]].forEach(([s,f,d])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,ctx.currentTime+s);g.gain.linearRampToValueAtTime(.5,ctx.currentTime+s+.02);g.gain.linearRampToValueAtTime(0,ctx.currentTime+s+d);o.start(ctx.currentTime+s);o.stop(ctx.currentTime+s+d+.05);});}catch(e){}}
-function showRecvToast(type,data){const stack=document.getElementById('recvToastStack');const div=document.createElement('div');div.className='recv-toast';let icon='🔔',title='Notification',body='',color='var(--orange)';if(type==='descendre'){icon='🛑';title='Passager veut descendre !';body=`${data.passenger||'—'} · ${data.from||''}→${data.to||''}`;color='#DF0024';playDescendreSound();}else if(type==='ticket_request'){icon='🎫';title='Nouvelle demande ticket';body=`${data.passenger||'—'} · ${data.price||0} FCFA`;}div.innerHTML=`<button onclick="this.closest('.recv-toast').remove()" style="position:absolute;top:8px;right:8px;background:none;border:none;cursor:pointer;color:#888;font-size:14px;">✕</button><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:18px;">${icon}</span><div style="font-weight:900;font-size:13px;color:${color};">${title}</div></div><div style="font-size:12px;color:#ccc;line-height:1.5;font-family:'JetBrains Mono',monospace;">${body}</div>`;stack.appendChild(div);const bell=document.getElementById('bellIcon');if(bell){bell.classList.remove('bell-anim');void bell.offsetWidth;bell.classList.add('bell-anim');}setTimeout(()=>{div.classList.add('out');setTimeout(()=>div.remove(),300);},type==='descendre'?8000:5000);}
+function showRecvToast(type,data){const stack=document.getElementById('recvToastStack');const div=document.createElement('div');div.className='recv-toast';let icon='🔔',title='Notification',body='',color='var(--orange)';if(type==='descendre'){icon='🛑';title='Passager veut descendre !';body=`${data.passenger||'—'} · ${data.from||''}→${data.to||''}`;color='#DF0024';playDescendreSound();}else if(type==='ticket_request'){icon='🎫';title='Nouvelle demande ticket';body=`${data.passenger||'—'} · ${data.price||0} FCFA`;}else if(type==='ticket_cancel'){icon='❌';title='Demande annulée par le client';color='#DF0024';body=`${_escH(data.passenger||'—')} · ${data.price||0} FCFA`+(data.payMode==='mobile'?`<br>⚠️ Il dit avoir payé ${data.clientPaid||data.price||0} F par ${data.operator==='orange'?'Orange Money':'Wave'} : vérifiez votre téléphone et remboursez si besoin.`:'');playDescendreSound();}div.innerHTML=`<button onclick="this.closest('.recv-toast').remove()" style="position:absolute;top:8px;right:8px;background:none;border:none;cursor:pointer;color:#888;font-size:14px;">✕</button><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:18px;">${icon}</span><div style="font-weight:900;font-size:13px;color:${color};">${title}</div></div><div style="font-size:12px;color:#ccc;line-height:1.5;font-family:'JetBrains Mono',monospace;">${body}</div>`;stack.appendChild(div);const bell=document.getElementById('bellIcon');if(bell){bell.classList.remove('bell-anim');void bell.offsetWidth;bell.classList.add('bell-anim');}setTimeout(()=>{div.classList.add('out');setTimeout(()=>div.remove(),300);},(type==='descendre'||type==='ticket_cancel')?8000:5000);}
 function renderPendingList(items){const cont=document.getElementById('recvPending');if(!items.length){cont.innerHTML='<div style="text-align:center;color:#555;padding:16px 0;font-size:13px;">Aucune demande en attente.</div>';return;}cont.innerHTML=items.map(req=>`<div style="background:#FFD10010;border:1px solid #FFD10044;border-radius:18px;padding:14px 16px;margin-bottom:12px;"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><div style="font-size:28px;">⏳</div><div style="flex:1;"><div style="font-weight:900;font-size:14px;">${_escH(req.passengerName||'Passager')}</div><div style="color:#888;font-size:11px;font-family:'JetBrains Mono',monospace;">${_escH(req.from)}→${_escH(req.to)} · S${req.section}</div>${req.payMode==='mobile'?`<div style="color:#1DA1F2;font-size:12px;font-weight:800;margin-top:4px;">📲 Dit avoir payé ${fmt(req.clientPaid||req.price)} F par ${req.operator==='orange'?'Orange Money':'Wave'} — vérifiez votre téléphone</div>`:''}</div><div style="font-weight:900;font-size:18px;color:var(--y);">${req.price} F</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button onclick="recvRejectTicket('${req.id}')" style="background:linear-gradient(135deg,#DF0024,#B71C1C);border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">✗ Annuler</button><button onclick="recvConfirmTicket('${req.id}','${req.passengerUid}','${req.passengerId}','${_escH(req.passengerName)}','${_escH(req.from)}','${_escH(req.to)}','${req.section}',${req.price},'${req.busUid||S.uid}')" style="background:linear-gradient(135deg,var(--g),var(--gd));border:none;border-radius:12px;padding:12px;color:#fff;font-weight:900;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">${req.payMode==='mobile'?'✅ Paiement reçu':'✅ Confirmer'}</button></div></div>`).join('');}
 window.recvConfirmTicket=async(pendingId,paxUid,passengerId,passengerName,from,to,section,price,busUid)=>{
   price=parseInt(price);section=parseInt(section);loader('Validation…');
