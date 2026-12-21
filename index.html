@@ -1070,7 +1070,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         <button class="btn btn-full" onclick="rgPayWithPaytech()" style="background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;font-weight:900;font-size:15px;padding:16px;">🌊 Payer avec Wave</button>
         <button onclick="resetRecharge()" style="width:100%;background:none;border:none;color:#888;margin-top:10px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">← Retour</button>
       </div>
-      <div id="rgStep3" style="display:none;text-align:center;padding:30px 0;"><div class="spinner" style="margin:0 auto 18px;"></div><div style="font-weight:800;font-size:15px;color:#aaa;margin-bottom:6px;" id="rgWaitTitle">Ouverture du paiement…</div><div style="font-size:12px;color:#666;" id="rgWaitSub">Une fenêtre PayTech s'est ouverte. Choisissez votre opérateur et terminez le paiement là-bas — cette page se mettra à jour automatiquement.</div><button onclick="rgCancelWait()" style="width:100%;background:none;border:none;color:#888;margin-top:16px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">Annuler l'attente</button></div>
+      <div id="rgStep3" style="display:none;text-align:center;padding:30px 0;"><div class="spinner" style="margin:0 auto 18px;"></div><div style="font-weight:800;font-size:15px;color:#aaa;margin-bottom:6px;" id="rgWaitTitle">Ouverture du paiement…</div><div style="font-size:12px;color:#666;" id="rgWaitSub">Wave s'ouvre. Terminez le paiement là-bas — cette page se mettra à jour automatiquement.</div><button onclick="rgCancelWait()" style="width:100%;background:none;border:none;color:#888;margin-top:16px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;">Annuler l'attente</button></div>
       <div id="rgStep4" style="display:none;text-align:center;padding:20px 0 10px;"><div style="font-size:64px;margin-bottom:14px;">✅</div><div style="font-weight:900;font-size:20px;color:var(--g);margin-bottom:6px;">Recharge réussie !</div><div style="color:#888;font-size:13px;margin-bottom:6px;" id="rgSuccessDesc">—</div><button class="btn btn-primary btn-full" onclick="closeModal('modalRecharge')">Fermer</button></div>
     </div>
   </div>
@@ -1501,8 +1501,8 @@ const _EN={
 "Passager · S'inscrire":'Passenger · Sign up','Passager · Se connecter':'Passenger · Log in',"Déjà inscrit ? Choisissez votre rôle puis « Se connecter ».":'Already registered? Choose your role, then “Log in”.',
 'Vous êtes…':'You are…','(changeable à tout moment)':'(can be changed at any time)','En attente':'Pending','Votre demande est en cours de traitement.':'Your request is being processed.',
 'Scanner QR':'Scan QR','Pointez vers le QR Code':'Point at the QR code','Itinéraire de mon trajet':'My trip route',
-'Recharger mon compte':'Top up my account','Continuer →':'Continue →','Montant à recharger':'Amount to top up','Payer avec PayTech':'Pay with PayTech','Ouverture du paiement…':'Opening payment…',
-"Une fenêtre PayTech s'est ouverte. Choisissez votre opérateur et terminez le paiement là-bas — cette page se mettra à jour automatiquement.":'A PayTech window has opened. Choose your operator and finish the payment there — this page will update automatically.',
+'Recharger mon compte':'Top up my account','Continuer →':'Continue →','Montant à recharger':'Amount to top up','🌊 Payer avec Wave':'🌊 Pay with Wave','Ouverture du paiement…':'Opening payment…',
+"Wave s'ouvre. Terminez le paiement là-bas — cette page se mettra à jour automatiquement.":'Wave is opening. Finish the payment there — this page will update automatically.',
 "Annuler l'attente":'Cancel waiting','Recharge réussie !':'Top-up successful!','Recharge réussie':'Top-up successful','Fermer':'Close','Transfert':'Transfer','Montant (FCFA)':'Amount (FCFA)','Envoyer →':'Send →','Montant en FCFA':'Amount in FCFA',
 'Marchandises':'Goods',"Vous avez remis une marchandise au bus ? Indiquez l'immatriculation du bus et le numéro du client : il pourra suivre le bus en direct pour récupérer sa marchandise.":"Did you hand goods to the bus? Enter the bus plate number and the customer's number: they can follow the bus live to collect their goods.",
 'Immatriculation du bus *':'Bus plate number *','Numéro du client (destinataire) *':"Customer's number (recipient) *",'Description (facultatif)':'Description (optional)','Enregistrer la marchandise':'Save the goods','Mes marchandises':'My goods',
@@ -4577,6 +4577,11 @@ window.selQuickAmt=(v,btn)=>{document.getElementById('rechargeAmt').value=v;docu
 window.rgGoStep2=()=>{const v=parseInt(document.getElementById('rechargeAmt').value);if(!v||v<100){notify('⚠️','Montant','Min 100 FCFA.');return;}S.rgAmt=v;document.getElementById('rgAmtBig').textContent=fmt(v)+' FCFA';document.getElementById('rgStep1').style.display='none';document.getElementById('rgStep2').style.display='block';};
 window.rgCancelWait=()=>{if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('ℹ️','En attente','Si le paiement se termine, votre solde sera mis à jour automatiquement.');};
 window.rgPayWithPaytech=async()=>{
+    // Ouvre directement l'application Wave. Aucun solde n'est crédité ici : il faut une confirmation du paiement.
+    {let parti=false;const voir=()=>{if(document.hidden)parti=true;};
+    document.addEventListener('visibilitychange',voir);window.location.href='wave://';
+    setTimeout(()=>{document.removeEventListener('visibilitychange',voir);if(!parti)notify('ℹ️','Ouvrez Wave','Wave ne s\'est pas ouvert tout seul. Ouvrez l\'application vous-même.');},1800);
+    notify('🌊','Ouverture de Wave','Le solde n\'est pas encore crédité automatiquement.');return;}
   const amt=S.rgAmt;if(!amt)return;
   document.getElementById('rgStep2').style.display='none';document.getElementById('rgStep3').style.display='block';
   await rgAttemptInit(amt,1);
@@ -4635,7 +4640,7 @@ function rgProceedAfterInit(data,amt){
       document.getElementById('rgWaitSub').textContent="Wave va s'ouvrir. Validez le paiement dans Wave, puis revenez ici : votre solde se mettra à jour automatiquement.";
       window.location.assign(data.wave_launch_url); // Wave doit s'ouvrir directement dans le navigateur (pas dans une fenêtre intégrée)
     }else{
-    document.getElementById('rgWaitSub').textContent="Une fenêtre PayTech s'est ouverte. Choisissez votre opérateur et terminez le paiement là-bas — cette page se mettra à jour automatiquement.";
+    document.getElementById('rgWaitSub').textContent="Wave s'ouvre. Terminez le paiement là-bas — cette page se mettra à jour automatiquement.";
     const payUrl=data.payment_url||data.redirect_url;
     const win=window.open(payUrl,'_blank');
     if(!win){notify('⚠️','Popup bloquée',"Autorisez les popups pour ce site, puis réessayez.");}
