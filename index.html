@@ -4577,11 +4577,6 @@ window.selQuickAmt=(v,btn)=>{document.getElementById('rechargeAmt').value=v;docu
 window.rgGoStep2=()=>{const v=parseInt(document.getElementById('rechargeAmt').value);if(!v||v<100){notify('⚠️','Montant','Min 100 FCFA.');return;}S.rgAmt=v;document.getElementById('rgAmtBig').textContent=fmt(v)+' FCFA';document.getElementById('rgStep1').style.display='none';document.getElementById('rgStep2').style.display='block';};
 window.rgCancelWait=()=>{if(S.rgUnsub){S.rgUnsub();S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('ℹ️','En attente','Si le paiement se termine, votre solde sera mis à jour automatiquement.');};
 window.rgPayWithPaytech=async()=>{
-    // Ouvre directement l'application Wave. Aucun solde n'est crédité ici : il faut une confirmation du paiement.
-    {let parti=false;const voir=()=>{if(document.hidden)parti=true;};
-    document.addEventListener('visibilitychange',voir);window.location.href='wave://';
-    setTimeout(()=>{document.removeEventListener('visibilitychange',voir);if(!parti)notify('ℹ️','Ouvrez Wave','Wave ne s\'est pas ouvert tout seul. Ouvrez l\'application vous-même.');},1800);
-    notify('🌊','Ouverture de Wave','Le solde n\'est pas encore crédité automatiquement.');return;}
   const amt=S.rgAmt;if(!amt)return;
   document.getElementById('rgStep2').style.display='none';document.getElementById('rgStep3').style.display='block';
   await rgAttemptInit(amt,1);
@@ -4592,6 +4587,13 @@ async function rgAttemptInit(amt,attempt){
     ?"Connexion au serveur de paiement…"
     :"Le serveur se réveille (ça peut prendre jusqu'à 1 minute la première fois). Merci de patienter.";
   try{
+    if(WAVE_RECHARGE){
+      const wtk=await auth.currentUser.getIdToken();
+      const wr=await fetch(BACKEND_URL+'/api/wave/recharge/init',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+wtk},body:JSON.stringify({amount:amt})});
+      const wd=await wr.json().catch(()=>({}));
+      if(!wr.ok||!wd.wave_launch_url){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Recharge Wave (HTTP '+wr.status+')',String(wd?.error||'Le serveur a refusé la demande.').slice(0,160));return;}
+      rgProceedAfterInit({wave_launch_url:wd.wave_launch_url},amt);return;
+    }
     if(SIMULATION){
       const start=S.profile?.balance||0;
       const tk=await auth.currentUser.getIdToken();
@@ -4600,13 +4602,7 @@ async function rgAttemptInit(amt,attempt){
       if(!r.ok){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Simulation',String(d?.error||'Recharge simulée refusée.').slice(0,160));return;}
       rgProceedAfterInit({simulated:true,startBalance:start},amt);return;
     }
-    if(WAVE_RECHARGE){
-      const wtk=await auth.currentUser.getIdToken();
-      const wr=await fetch(BACKEND_URL+'/api/wave/recharge/init',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+wtk},body:JSON.stringify({amount:amt})});
-      const wd=await wr.json().catch(()=>({}));
-      if(!wr.ok||!wd.wave_launch_url){document.getElementById('rgStep3').style.display='none';document.getElementById('rgStep2').style.display='block';notify('❌','Recharge Wave (HTTP '+wr.status+')',String(wd?.error||'Le serveur a refusé la demande.').slice(0,160));return;}
-      rgProceedAfterInit({wave_launch_url:wd.wave_launch_url},amt);return;
-    }
+    
     const token=await auth.currentUser.getIdToken();
     const res=await fetch(BACKEND_URL+'/api/payment/init',{
       method:'POST',
