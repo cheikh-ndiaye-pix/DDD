@@ -4087,7 +4087,7 @@ async function syncPublicDirecteurs(){
     if(n)await batch.commit();
   }catch(e){console.warn('syncPublicDirecteurs',e);}
 }
-const WELCOME_BALANCE=5000; // FCFA offerts à chaque client
+const WELCOME_BALANCE=0; // FCFA offerts à chaque client
 // Admin : complète le solde de tous les clients existants à 5 000 FCFA
 window.adminTopUpClients=async()=>{
   try{
