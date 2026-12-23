@@ -1,0 +1,33 @@
+// A AJOUTER dans vos règles Firestore, à l'intérieur de
+// match /databases/{database}/documents { ... }
+// (remplace la version précédente)
+
+match /uniques/{id} {
+  allow get: if request.auth != null;
+  allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+  allow update, delete, list: if false;
+}
+
+match /abonnements/{id} {
+  allow get: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid
+    || request.auth.token.email == 'papadioup11@gmail.com');
+  allow list: if request.auth.token.email == 'papadioup11@gmail.com';
+  allow create: if request.auth != null
+    && request.resource.data.uid == request.auth.uid
+    && id == request.auth.uid + '_' + request.resource.data.mois
+    && request.resource.data.amount == 100
+    && request.resource.data.status == 'a_verifier';
+  // le client peut renvoyer un paiement refusé
+  allow update: if request.auth != null && resource.data.uid == request.auth.uid
+    && resource.data.status == 'refuse'
+    && request.resource.data.uid == request.auth.uid
+    && request.resource.data.status == 'a_verifier';
+  allow update: if request.auth.token.email == 'papadioup11@gmail.com';
+}
+
+// A AJOUTER dans votre bloc match /users/{uid} existant
+allow update: if request.auth.token.email == 'papadioup11@gmail.com'
+  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aboJusqua']);
+
+// IMPORTANT : vérifiez que vos autres règles "users" ne permettent pas
+// au client de modifier lui-même aboJusqua.
