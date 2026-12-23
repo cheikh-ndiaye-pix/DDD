@@ -430,6 +430,8 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
       <div class="app-lang-hint" style="font-size:11px;color:#888;margin-top:6px;line-height:1.5;"></div>
     </div>
     <div id="fieldPhone" style="display:none"><div class="input-wrap"><label class="input-label">Téléphone *</label><input class="input-field" id="authPhone" type="tel" placeholder="77 123 45 67"/></div></div>
+    <div id="fieldCni" style="display:none"><div class="input-wrap"><label class="input-label">Numéro de CNI *</label><input class="input-field" id="authCni" inputmode="numeric" placeholder="Numéro inscrit sur votre carte d'identité"/><div style="font-size:11px;color:#888;margin-top:6px;">Un seul compte par carte d'identité et par numéro de téléphone.</div></div></div>
+    <div id="fieldAboCGU" style="display:none;margin-bottom:14px;"><div style="background:#FDEF4214;border:1px solid #FDEF4255;border-radius:12px;padding:10px 14px;font-size:12px;line-height:1.6;margin-bottom:8px;">🎁 2 mois gratuits, puis <b>100 FCFA par mois</b> à partir du 3<sup>e</sup> mois.<br>🚫 Une seule inscription par personne.</div><label style="display:flex;gap:8px;font-size:11px;color:#888;line-height:1.5;"><input type="checkbox" id="authAboCGU"/><span>J'accepte les <span onclick="event.preventDefault();openModal('modalCGU')" style="color:#0ea5e9;text-decoration:underline;">Conditions Générales</span> et la <span onclick="event.preventDefault();openModal('modalPrivacy')" style="color:#0ea5e9;text-decoration:underline;">Politique de confidentialité</span>.</span></label></div>
     <div id="fieldsReceiver" style="display:none;">
       <div style="background:#FF6B0010;border:1px solid #FF6B0033;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#FF6B00;line-height:1.6;">🎫 Receveur Dakar Dem Dikk : indiquez le bus sur lequel vous travaillez. Votre compte est ensuite prêt à encaisser les tickets.</div>
       <div style="background:#0ea5e912;border:1px solid #0ea5e944;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#7dd3fc;line-height:1.7;">
@@ -460,7 +462,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <div class="input-wrap"><label class="input-label">Mot de passe *</label><input class="input-field" id="authPass" type="password" placeholder="••••••••"/></div>
     <div id="fieldPass2" style="display:none"><div class="input-wrap"><label class="input-label">Confirmer *</label><input class="input-field" id="authPass2" type="password" placeholder="••••••••"/></div></div>
     <button class="btn btn-primary btn-full" onclick="doAuth()" id="authSubmitBtn">Se connecter</button>
-    <button class="btn btn-full" id="guestBtn" onclick="doGuest()" style="margin-top:12px;background:transparent;border:1.5px solid #888;color:inherit;">Entrer sans compte (passager invité)</button>
+    <button class="btn btn-full" id="guestBtn" hidden style="display:none!important;margin-top:12px;background:transparent;border:1.5px solid #888;color:inherit;">Entrer sans compte (passager invité)</button>
     <div style="text-align:center;margin-top:12px;"><span onclick="forgotPassword()" style="color:#888;font-size:13px;cursor:pointer;text-decoration:underline;">Mot de passe oublié ?</span></div>
     <div style="text-align:center;margin-top:12px;color:#666;font-size:14px;">
       <span id="authSwitchText">Pas de compte ?</span>
@@ -934,6 +936,13 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
   </div>
   <div style="flex:1;overflow-y:auto;padding:16px;">
     <div class="admin-tab active" id="adminTab-dashboard">
+      <div style="margin-bottom:16px;border:1px solid #009A4455;border-radius:14px;padding:12px;">
+        <div style="font-weight:900;margin-bottom:8px;">🔎 Ouvrir le compte d'un client</div>
+        <input class="input-field" id="aboCherche" type="tel" placeholder="Numéro du client (ex : 77 123 45 67)" style="margin-bottom:8px;"/>
+        <button class="btn btn-primary btn-full" onclick="aboChercher()">Chercher</button>
+        <div id="aboResultat" style="margin-top:10px;font-size:13px;line-height:1.7;"></div>
+      </div>
+      <div id="aboAdminBox" style="margin-bottom:16px;"></div>
       <div class="admin-stat-grid">
         <div class="admin-stat"><div class="val" id="aStat-total">—</div><div class="lbl">Utilisateurs</div></div>
         <div class="admin-stat"><div class="val" id="aStat-passengers">—</div><div class="lbl">Clients</div></div>
@@ -1203,6 +1212,8 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <div style="height:3px;background:linear-gradient(90deg,#009A44 33%,#FDEF42 33% 66%,#DF0024 66%);border-radius:24px 24px 0 0;"></div>
     <div class="modal-header"><div style="font-weight:900;font-size:18px;">📄 Conditions Générales</div><button class="modal-close" onclick="closeModal('modalCGU')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
     <div class="modal-body" style="max-height:60vh;overflow-y:auto;font-size:12px;color:#aaa;line-height:1.7;">
+      <p><b>Un seul compte par personne.</b> Il est interdit de s'inscrire plusieurs fois. Une carte d'identité et un numéro de téléphone ne peuvent servir qu'à un seul compte. Les comptes en double ou créés avec de fausses informations peuvent être suspendus.</p>
+      <p><b>Abonnement client.</b> Les deux premiers mois sont gratuits (le mois de l'inscription et le suivant). À partir du troisième mois, l'abonnement coûte 100 FCFA par mois, à envoyer par Wave ou Orange Money au 77 860 35 51. Un rappel apparaît le 5, un avertissement le 7, et le compte est mis en attente à partir du 10 s'il n'est pas réglé. Il est rouvert après vérification du paiement. Un mois impayé reste dû.</p>
       <p><b>Texte à personnaliser.</b> Ceci est un texte générique de démonstration — remplacez-le par les Conditions Générales d'Utilisation réelles de TataPay avant mise en production.</p>
       <p>En utilisant TataPay en tant que receveur, vous vous engagez à : effectuer les encaissements de tickets conformément aux tarifs affichés, reverser les recettes à Dakar Dem Dikk selon les modalités fixées par l'entreprise, et signaler toute anomalie technique ou financière à votre dépôt.</p>
       <p>TataPay se réserve le droit de suspendre un compte en cas de non-respect de ces conditions, de fraude constatée, ou sur demande de Dakar Dem Dikk.</p>
@@ -1214,6 +1225,9 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <div style="height:3px;background:linear-gradient(90deg,#009A44 33%,#FDEF42 33% 66%,#DF0024 66%);border-radius:24px 24px 0 0;"></div>
     <div class="modal-header"><div style="font-weight:900;font-size:18px;">🔒 Politique de confidentialité</div><button class="modal-close" onclick="closeModal('modalPrivacy')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
     <div class="modal-body" style="max-height:60vh;overflow-y:auto;font-size:12px;color:#aaa;line-height:1.7;">
+      <p><b>Un seul compte par personne.</b> Il est interdit de s'inscrire plusieurs fois. Une carte d'identité et un numéro de téléphone ne peuvent servir qu'à un seul compte. Les comptes en double ou créés avec de fausses informations peuvent être suspendus.</p>
+      <p><b>Abonnement client.</b> Les deux premiers mois sont gratuits (le mois de l'inscription et le suivant). À partir du troisième mois, l'abonnement coûte 100 FCFA par mois, à envoyer par Wave ou Orange Money au 77 860 35 51. Un rappel apparaît le 5, un avertissement le 7, et le compte est mis en attente à partir du 10 s'il n'est pas réglé. Il est rouvert après vérification du paiement. Un mois impayé reste dû.</p>
+      <p><b>Données des clients.</b> Le nom, l'e-mail, le téléphone et les paiements d'abonnement sont enregistrés pour gérer le compte. Le numéro de CNI sert à empêcher les doubles comptes : seule une empreinte numérique est conservée.</p>
       <p><b>Texte à personnaliser.</b> Ceci est un texte générique de démonstration — remplacez-le par la Politique de confidentialité réelle de TataPay avant mise en production.</p>
       <p>Les données collectées (nom, contact, adresse, photo, pièce d'identité, et le cas échéant diplôme/CV) sont utilisées uniquement pour vérifier votre identité et enregistrer votre compte de receveur Dakar Dem Dikk. Elles ne sont pas partagées avec des tiers en dehors de ce cadre.</p>
       <p>Vous pouvez demander la suppression de vos documents à Dakar Dem Dikk ou à l'administrateur de la plateforme.</p>
@@ -1343,7 +1357,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
 
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,sendPasswordResetEmail,signInAnonymously}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,sendPasswordResetEmail,signInAnonymously,deleteUser}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import{getFirestore,doc,setDoc,getDoc,getDocFromCache,updateDoc,addDoc,collection,collectionGroup,query,where,getDocs,onSnapshot,deleteDoc,increment,serverTimestamp,orderBy,limit,getCountFromServer,arrayUnion,arrayRemove,runTransaction,writeBatch}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import{enableIndexedDbPersistence}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll,deleteObject}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
@@ -1496,7 +1510,7 @@ window.goAuth=(mode,role)=>{
   document.getElementById('authSubmitBtn').textContent=S.isReg?'Créer mon compte':'Se connecter';
   document.getElementById('authSwitchText').textContent=S.isReg?'Déjà inscrit ?':'Pas de compte ?';
   document.getElementById('authSwitchLink').textContent=S.isReg?'Se connecter':"S'inscrire";
-  ['fieldName','fieldPhone','fieldPass2'].forEach(id=>document.getElementById(id).style.display=S.isReg?'block':'none');
+  ['fieldName','fieldPhone','fieldCni','fieldPass2'].forEach(id=>document.getElementById(id).style.display=S.isReg?'block':'none');
   show('screenAuth');
   // Resynchronise l'onglet de rôle actif ET les champs additionnels correspondants.
   // Avant ce correctif, goAuth() cachait les champs (fieldsReceiver, etc.) sans jamais
@@ -1635,9 +1649,10 @@ window.setRole=async(r)=>{
   const tabs=S.authTabs||Object.keys(tabIds);
   Object.entries(tabIds).forEach(([role,id])=>{const btn=document.getElementById(id);if(btn)btn.style.cssText=`background:${role===r?colors[role]:'transparent'};color:${role===r?'var(--w)':'#888'};font-size:11px;`;if(btn)btn.style.display=tabs.includes(role)?'inline-block':'none';});
     const bar=document.getElementById('authRoleTabs');if(bar)bar.style.display=tabs.length>1?'flex':'none';
-  {const gb=document.getElementById('guestBtn');if(gb){gb.style.display=((r==='passenger'||r==='receiver')&&!S.isReg)?'block':'none';gb.textContent=r==='receiver'?'Entrer sans compte (receveur invité)':'Entrer sans compte (passager invité)';}}
+  {const gb=document.getElementById('guestBtn');if(gb){gb.style.display='none';gb.textContent=r==='receiver'?'Entrer sans compte (receveur invité)':'Entrer sans compte (passager invité)';}}
   const ttl=document.getElementById('authTitle');if(ttl)ttl.textContent=(S.isReg?'Inscription':'Connexion')+(tabs.length===1?' · '+(ROLE_LABEL[r]||''):'');
   ['fieldsReceiver'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('fieldAboCGU').style.display=(S.isReg&&r==='passenger')?'block':'none';
   {const fl=document.getElementById('fieldLang');if(fl){fl.style.display=(S.isReg&&r==='passenger')?'block':'none';if(S.isReg&&r==='passenger'){if(!S.regLang)S.regLang=S.lang||'fr';setAppLang(S.regLang,false);}}}
   if(S.isReg&&r==='receiver'){document.getElementById('fieldsReceiver').style.display='block';}
   {const po=document.getElementById('authRecvPayOp');if(po&&!po._wired){po._wired=true;po.addEventListener('change',()=>{const w=document.getElementById('authRecvPayNumWrap');if(w)w.style.display=po.value==='none'?'none':'block';});}}
@@ -1763,6 +1778,10 @@ window.doAuth=async()=>{
         if(!_g('authRecvZone')){loader('',false);notify('⚠️','Dépôt','Entrez votre dépôt.');return;}
       }
       if(S.authRole!=='passenger'&&S.authRole!=='receiver'){loader('',false);notify('⚠️','Compte','Ce type de compte n\'est pas disponible.');return;}
+      const telU=normTel(document.getElementById('authPhone').value),cniU=(document.getElementById('authCni')?.value||'').replace(/[\s.-]/g,'');
+      if(!/^\d{9,15}$/.test(telU)){loader('',false);notify('⚠️','Téléphone','Entrez un numéro de téléphone valide.');return;}
+      if(!/^\d{12,17}$/.test(cniU)){loader('',false);notify('⚠️','CNI','Entrez le numéro de votre carte d\'identité (chiffres uniquement).');return;}
+      if(S.authRole==='passenger'&&!document.getElementById('authAboCGU').checked){loader('',false);notify('⚠️','Conditions','Veuillez accepter les conditions et la politique de confidentialité.');return;}
       _authFlowInProgress=true;
       let cred;
       try{cred=await createUserWithEmailAndPassword(auth,email,pass);}
@@ -1779,6 +1798,12 @@ window.doAuth=async()=>{
       const uid=cred.user.uid;
       const phone=document.getElementById('authPhone').value.trim();
       try{
+      try{await reserverIdentite(uid,S.authRole,telU,cniU);}
+      catch(eU){
+        if(eU.code==='tata/deja'){try{await deleteUser(cred.user);}catch(_){await signOut(auth);}throw eU;}
+        if(eU.code==='permission-denied'&&SIMULATION)notify('⚠️','Règles Firestore','Contrôle des doublons inactif : ajoutez les nouvelles règles.');
+        else throw eU;
+      }
       if(S.authRole==='passenger'){
         const walletId='TP-'+uid.slice(0,6).toUpperCase();
         await setDoc(doc(db,'users',uid),{walletId,name,email,phone,role:'passenger',status:'approved',balance:WELCOME_BALANCE,lang:S.regLang||S.lang||'fr',createdAt:serverTimestamp()});
@@ -1826,6 +1851,7 @@ window.doAuth=async()=>{
   }catch(e){
     _authFlowInProgress=false;
     loader('',false);
+    if(e.code==='tata/deja'){notify('❌','Compte déjà existant',e.message);return;}
     if(e.code==='auth/network-request-failed'||!navigator.onLine){
       notify('🔴','Pas de réseau','Une première connexion nécessite internet. Si vous vous êtes déjà connecté sur cet appareil, votre session sera restaurée automatiquement.');
     }else if(e.code==='auth/email-already-in-use'){
@@ -1904,6 +1930,7 @@ window.doDemo=async(role)=>{
   }
 };
 window.doGuest=async()=>{
+  notify('⚠️','Inscription obligatoire','Créez un compte pour utiliser TataPay.');return;
   loader('Entrée…');
   _authFlowInProgress=true;
   try{
@@ -1991,7 +2018,143 @@ onAuthStateChanged(auth,user=>{
   else{loader('',false);if(_deepLink){applyDeepLink();}else{goAuth('login','passenger');}}
 });
 
-function detachListeners(){[unsubPending,unsubNotif,unsubBalance,unsubRecvBalance,unsubAdmin,unsubChProfile,unsubChReceiver,unsubChTickets,unsubChNotif,unsubChVersements,unsubChCandidatures,unsubChPendingVers,unsubBusLoc,unsubChOwnerBalance,unsubDirOwnersA,unsubPassNotif].forEach(u=>{if(u){try{u();}catch(e){}}});unsubPending=unsubNotif=unsubBalance=unsubRecvBalance=unsubAdmin=unsubChProfile=unsubChReceiver=unsubChTickets=unsubChNotif=unsubChVersements=unsubChCandidatures=unsubChPendingVers=unsubBusLoc=unsubChOwnerBalance=unsubDirOwnersA=unsubPassNotif=null;Object.keys(dirOwnersLocUnsubs).forEach(uid=>{try{dirOwnersLocUnsubs[uid]();}catch(e){}delete dirOwnersLocUnsubs[uid];});if(S.rgUnsub){try{S.rgUnsub();}catch(e){}S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}if(chRevChartInst){chRevChartInst.destroy();chRevChartInst=null;}if(chPerfChartInst){chPerfChartInst.destroy();chPerfChartInst=null;}if(chRecvPerfChartInst){chRecvPerfChartInst.destroy();chRecvPerfChartInst=null;}if(chGeoWatchId!=null){try{navigator.geolocation.clearWatch(chGeoWatchId);}catch(e){}chGeoWatchId=null;}if(recvGeoWatchId!=null){try{navigator.geolocation.clearWatch(recvGeoWatchId);}catch(e){}recvGeoWatchId=null;}if(chMap){try{chMap.remove();}catch(e){}chMap=null;chMapMarker=null;}resetTrackBus();}
+// ── Abonnement mensuel client + un seul compte par personne ──
+const ABO_PRIX=100;            // FCFA par mois et par client
+const ABO_NUMERO='778603551';  // numéro qui reçoit les abonnements
+const ABO_DEBUT='2027-01';     // premier mois facturé
+const ABO_J_RAPPEL=5, ABO_J_ALERTE=7, ABO_J_BLOCAGE=10;
+const ABO_MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+
+function normTel(v){let t=String(v||'').replace(/\D/g,'').replace(/^00/,'');if(t.length===12&&t.startsWith('221'))t=t.slice(3);return t;}
+async function _empreinte(txt){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function reserverIdentite(uid,role,tel,cni){
+  const refs=[doc(db,'uniques',await _empreinte(role+':tel:'+tel)),doc(db,'uniques',await _empreinte(role+':cni:'+cni))];
+  await runTransaction(db,async tx=>{
+    const snaps=[await tx.get(refs[0]),await tx.get(refs[1])];
+    snaps.forEach((sn,i)=>{if(sn.exists()&&sn.data().uid!==uid)throw Object.assign(new Error((i?'Cette carte d\'identité':'Ce numéro de téléphone')+' a déjà un compte. Connectez-vous ou utilisez « Mot de passe oublié ».'),{code:'tata/deja'});});
+    snaps.forEach((sn,i)=>{if(!sn.exists())tx.set(refs[i],{uid,ts:serverTimestamp()});});
+  });
+}
+
+// Premier mois payant : le 3e (les deux premiers sont gratuits), jamais avant ABO_DEBUT
+function aboPremier(p){
+  const cree=p?.createdAt?.toDate?p.createdAt.toDate():(p?.createdAt?.seconds?new Date(p.createdAt.seconds*1000):new Date());
+  const c=aboCle(new Date(cree.getFullYear(),cree.getMonth()+2,1));
+  return c<ABO_DEBUT?ABO_DEBUT:c;
+}
+// Date du jour. En simulation seulement : ?jour=5, 7 ou 10 simule ce jour du premier mois payant du client.
+function aboDate(){
+  const j=SIMULATION?parseInt(new URLSearchParams(location.search).get('jour'),10):0;
+  if(!(j>=1&&j<=28))return new Date();
+  const[y,m]=aboPremier(S.profile).split('-').map(Number);return new Date(y,m-1,j);
+}
+const aboCle=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const aboSuivant=c=>{const[y,m]=c.split('-').map(Number);return aboCle(new Date(y,m,1));};
+const aboNom=c=>{const[y,m]=c.split('-').map(Number);return ABO_MOIS[m-1]+' '+y;};
+// Mois non payés jusqu'au mois en cours (le mois d'inscription est offert)
+function aboImpayes(){
+  const p=S.profile;if(!p||p.role!=='passenger')return[];
+  let c=aboPremier(p);
+  if(p.aboJusqua&&aboSuivant(p.aboJusqua)>c)c=aboSuivant(p.aboJusqua);
+  const fin=aboCle(aboDate()),l=[];while(c<=fin&&l.length<60){l.push(c);c=aboSuivant(c);}
+  return l;
+}
+function aboFermer(){document.getElementById('aboBloc')?.remove();document.getElementById('aboBandeau')?.remove();}
+function aboVerifier(annoncer){
+  aboFermer();
+  if(!S.uid||S.role!=='passenger')return;
+  const dus=aboImpayes();if(!dus.length)return;
+  const d=aboDate(),j=d.getDate(),retard=dus[0]<aboCle(d);
+  const bouton='<div style="margin-top:12px;padding:12px;border-radius:14px;background:#0c1f12;border:1px solid #FDEF4266;">Envoyez <b>'+ABO_PRIX+' FCFA</b> ('+aboNom(dus[0])+') par Wave ou Orange Money au<div style="font-size:28px;font-weight:900;color:#FDEF42;letter-spacing:1px;">77 860 35 51</div><button class="btn btn-secondary btn-full" style="margin:4px 0 10px;" onclick="aboCopier()">Copier le numéro</button><input class="input-field aboRef" placeholder="ID de la transaction" style="margin-bottom:8px;"/><button class="btn btn-primary btn-full" onclick="aboDeclarer(this)">J\'ai payé</button><div class="aboEtat" style="margin-top:8px;font-size:12px;"></div></div>';
+  if(retard||j>=ABO_J_BLOCAGE){
+    const o=document.createElement('div');o.id='aboBloc';
+    o.style.cssText='position:fixed;inset:0;z-index:190;background:#06120a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;';
+    o.innerHTML='<div style="font-size:60px;">⏸️</div><div style="font-weight:900;font-size:21px;margin:12px 0;">Compte mis en attente</div><div style="color:#bbb;line-height:1.7;">Votre abonnement de '+aboNom(dus[0])+' n\'est pas réglé.'+(dus.length>1?'<br>'+dus.length+' mois à régler.':'')+'</div><div style="width:100%;max-width:340px;">'+bouton+'<button class="btn btn-secondary btn-full" style="margin-top:10px;" onclick="doLogout()">Se déconnecter</button></div>';
+    document.body.appendChild(o);aboEtat(dus[0]);return;
+  }
+  if(j<ABO_J_RAPPEL)return;
+  const alerte=j>=ABO_J_ALERTE;
+  const texte=alerte?'Si vous ne réglez pas votre abonnement, votre compte sera mis en attente le '+ABO_J_BLOCAGE+'.':'Vous devez régler votre abonnement de '+ABO_PRIX+' FCFA.';
+  const b=document.createElement('div');b.id='aboBandeau';
+  b.style.cssText='margin:0 0 14px;padding:14px;border-radius:16px;font-size:13px;line-height:1.6;color:#fff;border:1.5px solid '+(alerte?'#DF0024;background:#DF002433;':'#FDEF42;background:#FDEF421a;');
+  b.innerHTML='<b>'+(alerte?'⚠️ Dernier avertissement':'🔔 Abonnement à régler')+'</b><br>'+texte+bouton;
+  const zone=document.querySelector('#passTab-home > div:nth-child(2)');zone?.insertBefore(b,zone.children[1]||null);aboEtat(dus[0]);
+  if(annoncer)notify(alerte?'⚠️':'🔔','Abonnement',texte);
+}
+window.aboCopier=()=>navigator.clipboard?.writeText(ABO_NUMERO).then(()=>notify('✅','Copié',ABO_NUMERO)).catch(()=>notify('ℹ️','Numéro',ABO_NUMERO));
+async function aboEtat(mois){
+  try{
+    const sn=await getDoc(doc(db,'abonnements',S.uid+'_'+mois));if(!sn.exists())return;
+    const t=sn.data().status==='refuse'?'❌ Paiement non retrouvé. Vérifiez l\'ID et renvoyez.':'⏳ Paiement en cours de vérification.';
+    document.querySelectorAll('.aboEtat').forEach(e=>e.textContent=t);
+  }catch(e){console.warn('[abo]',e);}
+}
+window.aboDeclarer=async btn=>{
+  const mois=aboImpayes()[0],ref=btn.parentNode.querySelector('.aboRef').value.trim();
+  if(!mois)return;
+  if(ref.length<6){notify('⚠️','Transaction','Entrez l\'ID de la transaction (reçu Wave ou Orange Money).');return;}
+  if(!navigator.onLine){notify('🔴','Hors-ligne','Connectez-vous à internet.');return;}
+  btn.disabled=true;
+  try{
+    await setDoc(doc(db,'abonnements',S.uid+'_'+mois),{uid:S.uid,mois,amount:ABO_PRIX,ref,name:S.profile.name||'',phone:S.profile.phone||'',status:'a_verifier',ts:serverTimestamp()});
+    notify('✅','Envoyé','Votre paiement va être vérifié.');aboEtat(mois);
+  }catch(e){notify('❌','Envoi refusé',e.code==='permission-denied'?'Déjà en vérification, ou règles Firestore à ajouter.':e.message);}
+  finally{btn.disabled=false;}
+};
+// Côté administrateur : retrouver un client par son numéro et ouvrir son compte
+window.aboChercher=async()=>{
+  const tel=normTel(document.getElementById('aboCherche').value),box=document.getElementById('aboResultat');
+  if(tel.length<9){notify('⚠️','Numéro','Entrez le numéro complet.');return;}
+  box.textContent='Recherche…';
+  try{
+    const snap=await getDocs(query(collection(db,'users'),where('role','==','passenger')));
+    const trouves=snap.docs.filter(d=>normTel(d.data().phone)===tel);
+    box.textContent=trouves.length?'':'Aucun client avec ce numéro.';
+    trouves.forEach(d=>{
+      const p=d.data(),c=document.createElement('div');c.style.cssText='border-top:1px solid #ffffff18;padding-top:8px;';
+      const t=document.createElement('div');t.style.whiteSpace='pre-line';
+      t.textContent=p.name+'\n'+p.phone+' · '+(p.walletId||'')+'\n'+(p.email||'')+'\nAbonnement réglé jusqu\'à : '+(p.aboJusqua?aboNom(p.aboJusqua):'aucun mois');
+      const b=document.createElement('button');b.className='btn btn-primary btn-full';b.style.marginTop='8px';b.textContent='🔓 Ouvrir son compte';
+      b.onclick=()=>aboOuvrir(d.id,p);c.append(t,b);box.appendChild(c);
+    });
+  }catch(e){box.textContent='Erreur : '+e.message;}
+};
+async function aboOuvrir(uid,p){
+  let mois=aboCle(new Date());const premier=aboPremier(p);if(mois<premier)mois=premier;
+  if((p.aboJusqua||'')>=mois){notify('ℹ️','Déjà ouvert','Ce compte est à jour.');return;}
+  if(!confirm('Avez-vous reçu le paiement de '+p.name+' ?\nSon compte sera à jour jusqu\'à '+aboNom(mois)+'.'))return;
+  try{
+    await updateDoc(doc(db,'users',uid),{aboJusqua:mois});
+    notify('✅','Compte ouvert',p.name);aboChercher();
+  }catch(e){notify('❌','Erreur',e.code==='permission-denied'?'Règles Firestore à ajouter.':e.message);}
+}
+// Côté administrateur : valider après avoir vu l'argent sur le 77 860 35 51
+let unsubAbo=null;
+function aboAdmin(){
+  if(unsubAbo)unsubAbo();
+  unsubAbo=onSnapshot(query(collection(db,'abonnements'),where('status','==','a_verifier')),snap=>{
+    const box=document.getElementById('aboAdminBox');if(!box)return;
+    box.textContent='';
+    const h=document.createElement('div');h.style.cssText='font-weight:900;margin-bottom:8px;';h.textContent='💳 Abonnements à vérifier ('+snap.size+')';box.appendChild(h);
+    snap.forEach(d=>{
+      const x=d.data(),l=document.createElement('div');l.style.cssText='border:1px solid #ffffff18;border-radius:12px;padding:10px;margin-bottom:8px;font-size:12px;';
+      const t=document.createElement('div');t.textContent=x.name+' · '+x.phone+' · '+aboNom(x.mois)+' · ID : '+x.ref;l.appendChild(t);
+      [['Valider',true],['Refuser',false]].forEach(([nom,ok])=>{const bt=document.createElement('button');bt.className='btn '+(ok?'btn-primary':'btn-secondary');bt.style.cssText='margin:8px 8px 0 0;';bt.textContent=nom;bt.onclick=()=>aboDecider(d.id,x,ok);l.appendChild(bt);});
+      box.appendChild(l);
+    });
+  },e=>console.warn('[abo admin]',e));
+}
+async function aboDecider(id,x,ok){
+  try{
+    const batch=writeBatch(db);
+    batch.update(doc(db,'abonnements',id),{status:ok?'valide':'refuse'});
+    if(ok){const u=await getDoc(doc(db,'users',x.uid));if((u.data()?.aboJusqua||'')<x.mois)batch.update(doc(db,'users',x.uid),{aboJusqua:x.mois});}
+    await batch.commit();notify('✅',ok?'Validé':'Refusé',x.name);
+  }catch(e){notify('❌','Erreur',e.message);}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)aboVerifier(true);});
+
+function detachListeners(){aboFermer();if(unsubAbo){unsubAbo();unsubAbo=null;}[unsubPending,unsubNotif,unsubBalance,unsubRecvBalance,unsubAdmin,unsubChProfile,unsubChReceiver,unsubChTickets,unsubChNotif,unsubChVersements,unsubChCandidatures,unsubChPendingVers,unsubBusLoc,unsubChOwnerBalance,unsubDirOwnersA,unsubPassNotif].forEach(u=>{if(u){try{u();}catch(e){}}});unsubPending=unsubNotif=unsubBalance=unsubRecvBalance=unsubAdmin=unsubChProfile=unsubChReceiver=unsubChTickets=unsubChNotif=unsubChVersements=unsubChCandidatures=unsubChPendingVers=unsubBusLoc=unsubChOwnerBalance=unsubDirOwnersA=unsubPassNotif=null;Object.keys(dirOwnersLocUnsubs).forEach(uid=>{try{dirOwnersLocUnsubs[uid]();}catch(e){}delete dirOwnersLocUnsubs[uid];});if(S.rgUnsub){try{S.rgUnsub();}catch(e){}S.rgUnsub=null;}if(S.rgTimeout){clearTimeout(S.rgTimeout);S.rgTimeout=null;}if(chRevChartInst){chRevChartInst.destroy();chRevChartInst=null;}if(chPerfChartInst){chPerfChartInst.destroy();chPerfChartInst=null;}if(chRecvPerfChartInst){chRecvPerfChartInst.destroy();chRecvPerfChartInst=null;}if(chGeoWatchId!=null){try{navigator.geolocation.clearWatch(chGeoWatchId);}catch(e){}chGeoWatchId=null;}if(recvGeoWatchId!=null){try{navigator.geolocation.clearWatch(recvGeoWatchId);}catch(e){}recvGeoWatchId=null;}if(chMap){try{chMap.remove();}catch(e){}chMap=null;chMapMarker=null;}resetTrackBus();}
 
 // QR wallet du passager avec solde + horodatage intégrés : permet à N'IMPORTE QUEL
 // receveur (même hors-ligne et même s'il n'a jamais vu ce passager) de lire un solde
@@ -2025,9 +2188,9 @@ function loginUI(){
     document.getElementById('profileEmail').textContent=p.email;
     refreshPassWalletQR();
     updateBalanceUI();clearFriend();
-    unsubBalance=onSnapshot(doc(db,'users',S.uid),snap=>{if(snap.exists()){S.profile.balance=snap.data().balance||0;updateBalanceUI();refreshPassWalletQR();}});
+    unsubBalance=onSnapshot(doc(db,'users',S.uid),snap=>{if(snap.exists()){S.profile.balance=snap.data().balance||0;updateBalanceUI();refreshPassWalletQR();const aj=snap.data().aboJusqua;if(aj&&aj!==S.profile.aboJusqua){S.profile.aboJusqua=aj;aboVerifier(false);}}});
     attachPassNotifListener();
-    loadPassHomeTx();loadPassTickets();show('screenPassenger');loadAiVoices();notify('✅','Bienvenue !',p.name);
+    loadPassHomeTx();loadPassTickets();show('screenPassenger');setTimeout(()=>aboVerifier(true),1800);loadAiVoices();notify('✅','Bienvenue !',p.name);
     // Restaure le dernier ticket actif depuis le cache (utile hors-ligne)
     const _cachedActive=getCachedActiveTicket();if(_cachedActive)showDescendBtn(_cachedActive);
   }else if(S.role==='receiver'&&p.status==='approved'){
@@ -4174,6 +4337,7 @@ window.adminTopUpClients=async()=>{
   }catch(e){loader('',false);notify('❌','Erreur',e.message);}
 };
 async function loadAdminDashboard(){
+  aboAdmin();
   try{
     let _uDocs;
     try{_uDocs=(await getDocs(collection(db,'users'))).docs;}
