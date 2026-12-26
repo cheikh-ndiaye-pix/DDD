@@ -126,7 +126,7 @@ select.input-field option{background:#0c1f12;color:#fff;}
 .cam-scanline{position:absolute;left:4px;right:4px;height:3px;background:linear-gradient(90deg,transparent,#009A44,#FDEF42,#DF0024,transparent);border-radius:2px;animation:scanMove 1.8s ease-in-out infinite;top:50%;}
 .cam-error{background:#DF0024cc;border-radius:14px;padding:14px 20px;margin-top:20px;color:#fff;font-size:13px;font-weight:700;text-align:center;max-width:300px;line-height:1.5;}
 .camera-toolbar{position:absolute;bottom:0;left:0;right:0;padding:24px 20px 40px;display:flex;justify-content:center;background:linear-gradient(0deg,#000000cc,transparent);}
-.admin-nav{display:flex;background:#050f08;border-bottom:1px solid #009A4422;overflow-x:auto;position:sticky;top:0;z-index:10;}
+.admin-nav{display:flex;flex-wrap:wrap;background:#050f08;border-bottom:1px solid #009A4422;overflow-x:auto;position:sticky;top:0;z-index:10;}
 .admin-nav::-webkit-scrollbar{display:none;}
 .admin-nav-btn{flex-shrink:0;padding:12px 16px;border:none;background:none;color:#666;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:12px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;}
 .admin-nav-btn.active{color:var(--g);border-bottom-color:var(--g);}
@@ -435,7 +435,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     </div>
     <div id="fieldPhone" style="display:none"><div class="input-wrap"><label class="input-label">Numéro où vous joindre *</label><input class="input-field" id="authPhone" type="tel" placeholder="77 123 45 67"/><div style="font-size:11px;color:#FDEF42;margin-top:6px;line-height:1.5;">Mettez un numéro où vous êtes joignable.</div></div></div>
     <div id="fieldCni" style="display:none"><div class="input-wrap"><label class="input-label">Numéro de CNI *</label><input class="input-field" id="authCni" inputmode="numeric" placeholder="Numéro inscrit sur votre carte d'identité"/><div style="font-size:11px;color:#888;margin-top:6px;">Un seul compte par carte d'identité et par numéro de téléphone.</div></div></div>
-    <div id="fieldAboCGU" style="display:none;margin-bottom:14px;"><div style="background:#FDEF4214;border:1px solid #FDEF4255;border-radius:12px;padding:10px 14px;font-size:12px;line-height:1.6;margin-bottom:8px;">💳 Abonnement <b>100 FCFA par mois</b>, à régler dès son activation.<br>🚫 Une seule inscription par personne.</div><label style="display:flex;gap:8px;font-size:11px;color:#888;line-height:1.5;"><input type="checkbox" id="authAboCGU"/><span>J'accepte les <span onclick="event.preventDefault();openModal('modalCGU')" style="color:#0ea5e9;text-decoration:underline;">Conditions Générales</span> et la <span onclick="event.preventDefault();openModal('modalPrivacy')" style="color:#0ea5e9;text-decoration:underline;">Politique de confidentialité</span>.</span></label></div>
+    <div id="fieldAboCGU" style="display:none;margin-bottom:14px;"><div style="background:#FDEF4214;border:1px solid #FDEF4255;border-radius:12px;padding:10px 14px;font-size:12px;line-height:1.6;margin-bottom:8px;"><span id="aboNote" style="display:none;">💳 Abonnement <b>100 FCFA par mois</b>.<br></span>🚫 Une seule inscription par personne.</div><label style="display:flex;gap:8px;font-size:11px;color:#888;line-height:1.5;"><input type="checkbox" id="authAboCGU"/><span>J'accepte les <span onclick="event.preventDefault();openModal('modalCGU')" style="color:#0ea5e9;text-decoration:underline;">Conditions Générales</span> et la <span onclick="event.preventDefault();openModal('modalPrivacy')" style="color:#0ea5e9;text-decoration:underline;">Politique de confidentialité</span>.</span></label></div>
     <div id="fieldsReceiver" style="display:none;">
       <div style="background:#FF6B0010;border:1px solid #FF6B0033;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#FF6B00;line-height:1.6;">🎫 Receveur Dakar Dem Dikk : indiquez le bus sur lequel vous travaillez. Votre compte est ensuite prêt à encaisser les tickets.</div>
       <div style="background:#0ea5e912;border:1px solid #0ea5e944;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#7dd3fc;line-height:1.7;">
@@ -927,8 +927,8 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
 
 <div class="screen" id="screenAdmin" style="background:#050f08;">
 <button class="btn btn-yellow" onclick="aboActiver()" style="position:fixed;right:14px;bottom:84px;z-index:50;">💳 Abonnement 100 F</button>
-<button class="btn btn-primary" id="suiviBtn" onclick="openSuivi()" style="position:fixed;right:14px;bottom:140px;z-index:50;">🚌 Receveurs</button>
-<button class="btn btn-primary" onclick="openCarte()" style="position:fixed;right:14px;bottom:196px;z-index:50;">🗺️ Carte des bus</button>
+
+
   <div style="height:3px;background:linear-gradient(90deg,#009A44 33%,#FDEF42 33% 66%,#DF0024 66%);"></div>
   <div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff10;background:#050f08;position:sticky;top:0;z-index:20;">
     <div style="font-weight:900;font-size:18px;">🛡️ Admin <span style="color:var(--g)">TataPay</span> <span style="font-size:11px;color:#888;font-weight:700;">Dakar Dem Dikk</span></div>
@@ -940,6 +940,8 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     
 
     <button class="admin-nav-btn" onclick="switchAdminTab('voix')">🎙️ Voix IA</button>
+    <button class="admin-nav-btn" onclick="openCarte()">🗺️ Carte des bus</button>
+    <button class="admin-nav-btn" id="suiviBtn" onclick="openSuivi()">🚌 Receveurs</button>
   </div>
   <div style="flex:1;overflow-y:auto;padding:16px;">
     <div class="admin-tab active" id="adminTab-dashboard">
@@ -1676,6 +1678,7 @@ window.setRole=async(r)=>{
   const ttl=document.getElementById('authTitle');if(ttl)ttl.textContent=(S.isReg?'Inscription':'Connexion')+(tabs.length===1?' · '+(ROLE_LABEL[r]||''):'');
   ['fieldsReceiver'].forEach(id=>document.getElementById(id).style.display='none');
   document.getElementById('fieldAboCGU').style.display=(S.isReg&&r==='passenger')?'block':'none';
+  {const note=document.getElementById('aboNote');if(note){note.style.display='none';if(S.isReg&&r==='passenger')getDoc(doc(db,'config','abonnement')).then(x=>{note.style.display=x.data()?.actif?'inline':'none';}).catch(e=>console.warn('[abo note]',e));}}
   {const fl=document.getElementById('fieldLang');if(fl){fl.style.display=(S.isReg&&r==='passenger')?'block':'none';if(S.isReg&&r==='passenger'){if(!S.regLang)S.regLang=S.lang||'fr';setAppLang(S.regLang,false);}}}
   if(S.isReg&&r==='receiver'){document.getElementById('fieldsReceiver').style.display='block';}
   {const po=document.getElementById('authRecvPayOp');if(po&&!po._wired){po._wired=true;po.addEventListener('change',()=>{const w=document.getElementById('authRecvPayNumWrap');if(w)w.style.display=po.value==='none'?'none':'block';});}}
