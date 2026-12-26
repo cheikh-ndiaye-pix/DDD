@@ -926,6 +926,8 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
 
 <div class="screen" id="screenAdmin" style="background:#050f08;">
 <button class="btn btn-yellow" onclick="aboActiver()" style="position:fixed;right:14px;bottom:84px;z-index:50;">💳 Abonnement 100 F</button>
+<button class="btn btn-primary" id="suiviBtn" onclick="openSuivi()" style="position:fixed;right:14px;bottom:140px;z-index:50;">🚌 Receveurs</button>
+<button class="btn btn-primary" onclick="openCarte()" style="position:fixed;right:14px;bottom:196px;z-index:50;">🗺️ Carte des bus</button>
   <div style="height:3px;background:linear-gradient(90deg,#009A44 33%,#FDEF42 33% 66%,#DF0024 66%);"></div>
   <div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff10;background:#050f08;position:sticky;top:0;z-index:20;">
     <div style="font-weight:900;font-size:18px;">🛡️ Admin <span style="color:var(--g)">TataPay</span> <span style="font-size:11px;color:#888;font-weight:700;">Dakar Dem Dikk</span></div>
@@ -1981,7 +1983,7 @@ window.doGuest=async()=>{
   }
 };
 window.forgotPassword=async()=>{const email=document.getElementById('authEmail').value.trim().toLowerCase();if(!email){notify('⚠️','Email requis','Entrez votre email.');return;}try{await sendPasswordResetEmail(auth,email);notify('✅','Email envoyé','Vérifiez votre boîte mail.');}catch(e){notify('❌','Erreur',e.message);}};
-window.doLogout=async()=>{detachListeners();try{clearCachedActiveTicket();}catch(e){}await signOut(auth);S={...S,role:null,uid:null,profile:null,expectedLoginRole:null};activeTicketData=null;hideDescendBtn();goAuth('login','passenger');};
+window.doLogout=async()=>{suiviArreter();carteFermer();detachListeners();try{clearCachedActiveTicket();}catch(e){}await signOut(auth);S={...S,role:null,uid:null,profile:null,expectedLoginRole:null};activeTicketData=null;hideDescendBtn();goAuth('login','passenger');};
 
 let _pendingAuthUser=null;
 async function attemptSessionRestore(user){
@@ -2255,7 +2257,7 @@ function loginUI(){
     attachPendingListener();attachNotifListener();
     recvBusSelection=new Set(p.linkedOwnerUids||[]);
     unsubRecvBalance=onSnapshot(doc(db,'users',S.uid),snap=>{if(snap.exists()){S.profile.balance=snap.data().balance||0;S.profile.cashDue=snap.data().cashDue||0;S.profile.cashPending=snap.data().cashPending||0;S.profile.tatapayDue=snap.data().tatapayDue||0;S.profile.payNumber=snap.data().payNumber||S.profile.payNumber||'';S.profile.payOp=snap.data().payOp||S.profile.payOp||'';const el=document.getElementById('recvBalance');if(el)el.textContent=fmt(S.profile.balance);renderCashBox();}});
-    show('screenReceiver');notify('✅','Connecté',p.name);
+    show('screenReceiver');notify('✅','Connecté',p.name);signalerPresence();
     // Le GPS démarre tout seul à l'ouverture (sans toucher le bouton) ; si déjà actif, on ne fait rien
     setTimeout(()=>{try{if(recvGeoWatchId==null&&typeof window.recvToggleGeo==='function')window.recvToggleGeo();}catch(e){console.warn('[auto gps]',e);}},1200);
   }else if(S.role==='directeur'&&p.status==='approved'){
@@ -4621,7 +4623,83 @@ window.rejectWithdraw=async(docId)=>{
     notify('❌','Rejeté','Demande rejetée et montant remboursé.');await loadAdminDashboard();
   }catch(e){notify('❌','Erreur',e.message);}
 };
-function startAdminRealtime(){if(unsubAdmin)unsubAdmin();unsubAdmin=onSnapshot(query(collection(db,'users'),where('status','==','pending'),where('role','==','receiver')),snap=>{const n=snap.size;document.querySelectorAll('.admin-nav-btn').forEach(b=>{if(b.textContent.includes('Dashboard'))b.textContent=n>0?`📊 Dashboard (${n})`:'📊 Dashboard';});});}
+// ── Suivi d'utilisation des receveurs ──
+const SUIVI_DEBUT=new Date('2026-12-26T00:00:00Z').getTime(); // début du suivi : pas d'alerte sur les jours d'avant
+const SUIVI_ALERTE_J=3;
+function signalerPresence(){
+  if(!S.uid||S.role!=='receiver'||S.profile?.status!=='approved'||document.hidden||!navigator.onLine)return;
+  updateDoc(doc(db,'users',S.uid),{lastSeen:serverTimestamp()}).catch(e=>console.warn('[presence]',e.code||e.message));
+}
+setInterval(signalerPresence,120000);
+document.addEventListener('visibilitychange',signalerPresence);
+window.addEventListener('online',signalerPresence);
+let unsubSuivi=null,_suivi=[],_suiviTimer=null,_suiviAlerte=false;
+const _ms=t=>t?.seconds?t.seconds*1000:0;
+function suiviListe(){
+  const now=Date.now();
+  return _suivi.map(u=>{
+    const vu=_ms(u.lastSeen),jours=Math.floor((now-(vu||Math.max(_ms(u.createdAt)||now,SUIVI_DEBUT)))/86400000);
+    return{...u,vu,jours:Math.max(0,jours),enLigne:!!vu&&now-vu<5*60000,alerte:jours>=SUIVI_ALERTE_J};
+  }).sort((a,b)=>b.jours-a.jours||a.vu-b.vu);
+}
+function suiviRendre(){
+  const l=suiviListe(),n=l.filter(u=>u.alerte).length;
+  const bt=document.getElementById('suiviBtn');if(bt)bt.textContent='🚌 Receveurs'+(n?' · ⚠️ '+n:'');
+  if(n&&!_suiviAlerte){_suiviAlerte=true;const a=l.filter(u=>u.alerte);notify('⚠️','Bus inactifs',n+' sans utilisation depuis '+SUIVI_ALERTE_J+' jours ou plus : '+a.slice(0,3).map(u=>u.vehicle||u.name||'—').join(', ')+(n>3?'…':''));}
+  const box=document.getElementById('suiviListe');if(!box)return;
+  const ligne=u=>'<div style="border:1px solid '+(u.alerte?'#DF0024':'#ffffff18')+';border-radius:12px;padding:10px;margin-bottom:8px;font-size:13px;line-height:1.7;"><b>'+(u.enLigne?'🟢':u.alerte?'⚠️':'⚪')+' '+_escH(u.name||'—')+'</b> · Bus '+_escH(u.vehicle||'—')+'<br>'+_escH(u.phone||'')+'<br>'+(u.enLigne?'En ligne maintenant':u.vu?'Dernière utilisation : '+new Date(u.vu).toLocaleString('fr-FR')+(u.jours?' ('+u.jours+' j)':''):'Aucune utilisation enregistrée')+'</div>';
+  const bloc=(titre,arr)=>'<div style="font-weight:900;margin:16px 0 8px;">'+titre+' ('+arr.length+')</div>'+(arr.map(ligne).join('')||'<div style="color:#888;font-size:12px;">Aucun.</div>');
+  box.innerHTML=bloc('⚠️ Alerte : '+SUIVI_ALERTE_J+' jours ou plus',l.filter(u=>u.alerte))+bloc('✅ Ont utilisé l’application',l.filter(u=>!u.alerte&&u.vu))+bloc('⚪ Pas encore utilisé',l.filter(u=>!u.alerte&&!u.vu));
+}
+function suiviDemarrer(){
+  if(unsubSuivi)unsubSuivi();clearInterval(_suiviTimer);_suiviAlerte=false;
+  unsubSuivi=onSnapshot(query(collection(db,'users'),where('role','==','receiver')),snap=>{_suivi=snap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.status==='approved'||u.status==='active');suiviRendre();},e=>console.warn('[suivi]',e));
+  _suiviTimer=setInterval(suiviRendre,60000);
+}
+function suiviArreter(){if(unsubSuivi)unsubSuivi();unsubSuivi=null;clearInterval(_suiviTimer);_suivi=[];document.getElementById('suiviEl')?.remove();}
+window.openSuivi=()=>{
+  document.getElementById('suiviEl')?.remove();
+  const o=document.createElement('div');o.id='suiviEl';
+  o.style.cssText='position:fixed;inset:0;z-index:900;background:#06120af5;overflow:auto;padding:20px;color:#fff;';
+  o.innerHTML='<button class="btn btn-secondary btn-full" onclick="document.getElementById(\'suiviEl\').remove()">✕ Fermer</button><div id="suiviListe"></div>';
+  document.body.appendChild(o);suiviRendre();
+};
+// ── Carte des bus (administrateur) ──
+let admMap=null,unsubAdmMap=null,admMarks={},_admMapTimer=null,_admBus=[],_admCadre=false;
+function carteFermer(){if(unsubAdmMap)unsubAdmMap();unsubAdmMap=null;clearInterval(_admMapTimer);if(admMap)admMap.remove();admMap=null;admMarks={};document.getElementById('carteEl')?.remove();}
+window.carteFermer=carteFermer;
+function carteRendre(){
+  if(!admMap)return;
+  const now=Date.now(),liste=document.getElementById('carteListe'),points=[];liste.textContent='';
+  const vus=new Set();
+  _admBus.forEach(b=>{
+    if(typeof b.lat!=='number'||typeof b.lng!=='number')return;
+    vus.add(b.id);points.push([b.lat,b.lng]);
+    const r=_suivi.find(u=>u.id===b.id)||{},t=_ms(b.updatedAt),min=t?Math.floor((now-t)/60000):0,direct=min<3;
+    const nom=(direct?'🟢':'⚪')+' Bus '+(b.vehicle||r.vehicle||'—')+(b.ligne?' · Ligne '+b.ligne:'');
+    const info=(r.name||'Receveur')+' · '+(direct?'en direct':'dernière position il y a '+(min<60?min+' min':min<1440?Math.floor(min/60)+' h':Math.floor(min/1440)+' j'));
+    const bulle='<b>'+_escH(nom)+'</b><br>'+_escH(info);
+    if(admMarks[b.id])admMarks[b.id].setLatLng([b.lat,b.lng]).setPopupContent(bulle);
+    else admMarks[b.id]=L.marker([b.lat,b.lng],{icon:L.divIcon({className:'',html:'<div style="font-size:28px;line-height:28px;">🚌</div>',iconSize:[28,28],iconAnchor:[14,14]})}).addTo(admMap).bindPopup(bulle);
+    const bt=document.createElement('button');bt.className='btn btn-secondary btn-full';bt.style.cssText='margin-bottom:6px;font-size:12px;';bt.textContent=nom+' · '+info;
+    bt.onclick=()=>{admMap.setView([b.lat,b.lng],16);admMarks[b.id].openPopup();};liste.appendChild(bt);
+  });
+  Object.keys(admMarks).forEach(id=>{if(!vus.has(id)){admMarks[id].remove();delete admMarks[id];}});
+  if(!vus.size)liste.textContent='Aucun bus ne partage sa position pour le moment.';
+  else if(!_admCadre){_admCadre=true;admMap.fitBounds(points,{padding:[40,40],maxZoom:15});}
+}
+window.openCarte=()=>{
+  carteFermer();_admCadre=false;_admBus=[];
+  const o=document.createElement('div');o.id='carteEl';
+  o.style.cssText='position:fixed;inset:0;z-index:900;background:#06120a;color:#fff;display:flex;flex-direction:column;padding:12px;gap:10px;';
+  o.innerHTML='<button class="btn btn-secondary btn-full" onclick="carteFermer()">✕ Fermer</button><div id="carteMap" style="flex:1;min-height:0;border-radius:14px;"></div><div id="carteListe" style="max-height:30vh;overflow:auto;font-size:13px;">Chargement…</div>';
+  document.body.appendChild(o);
+  admMap=L.map('carteMap',{attributionControl:false}).setView([14.6928,-17.4467],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(admMap);
+  unsubAdmMap=onSnapshot(collection(db,'bus_locations'),snap=>{_admBus=snap.docs.map(d=>({id:d.id,...d.data()}));carteRendre();},e=>{document.getElementById('carteListe').textContent='Erreur : '+e.message;});
+  _admMapTimer=setInterval(carteRendre,60000);
+};
+function startAdminRealtime(){suiviDemarrer();if(unsubAdmin)unsubAdmin();unsubAdmin=onSnapshot(query(collection(db,'users'),where('status','==','pending'),where('role','==','receiver')),snap=>{const n=snap.size;document.querySelectorAll('.admin-nav-btn').forEach(b=>{if(b.textContent.includes('Dashboard'))b.textContent=n>0?`📊 Dashboard (${n})`:'📊 Dashboard';});});}
 
 window.switchTab=(tab)=>{document.querySelectorAll('#screenPassenger .tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('passTab-'+tab)?.classList.add('active');document.getElementById('nav-'+tab)?.classList.add('active');if(tab==='tickets')loadPassTickets();if(tab==='history')loadPassHistory();};
 
