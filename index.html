@@ -1366,7 +1366,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
 
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,sendPasswordResetEmail,signInAnonymously,deleteUser,sendEmailVerification}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,sendPasswordResetEmail,signInAnonymously,deleteUser}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import{ deleteField,getFirestore,doc,setDoc,getDoc,getDocFromCache,updateDoc,addDoc,collection,collectionGroup,query,where,getDocs,onSnapshot,deleteDoc,increment,serverTimestamp,orderBy,limit,getCountFromServer,arrayUnion,arrayRemove,runTransaction,writeBatch}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import{enableIndexedDbPersistence}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL,listAll,deleteObject}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
@@ -2014,7 +2014,7 @@ async function attemptSessionRestore(user){
         return;
       }
       S.expectedLoginRole=null;_pendingAuthUser=null;
-      S.uid=user.uid;S.profile=snap.data();S.role=S.profile.role;if(user.email===ADMIN_EMAIL){verifierEmailAdmin(user);show('screenAdmin');loader('',false);loadAdminDashboard();startAdminRealtime();return;}if(['owner','chauffeur','directeur'].includes(S.role)){await signOut(auth);S.uid=null;S.profile=null;S.role=null;loader('',false);notify('⚠️','Compte retiré','Les comptes propriétaire, chauffeur et directeur ne sont plus utilisés.');return;}loginUI();
+      S.uid=user.uid;S.profile=snap.data();S.role=S.profile.role;if(user.email===ADMIN_EMAIL){show('screenAdmin');loader('',false);loadAdminDashboard();startAdminRealtime();return;}if(['owner','chauffeur','directeur'].includes(S.role)){await signOut(auth);S.uid=null;S.profile=null;S.role=null;loader('',false);notify('⚠️','Compte retiré','Les comptes propriétaire, chauffeur et directeur ne sont plus utilisés.');return;}loginUI();
     }else{
       // Compte Firebase sans profil (inscription interrompue, souvent réseau lent) : on le dit au lieu de revenir en silence à l'accueil
       loader('',false);await signOut(auth);show('screenSplash');
@@ -3447,33 +3447,6 @@ async function _fillDocsFromStorage_old(uid,obj){
 }
 
 const DOC_KEYS=['photoUrl','idDocRectoUrl','idDocVersoUrl','diplomaUrl','cvUrl'];
-// Les règles Firestore exigent un e-mail admin vérifié
-async function verifierEmailAdmin(user){
-  document.getElementById('verifAdmin')?.remove();
-  try{
-    await user.reload();
-    if(user.emailVerified){
-      const t=await user.getIdTokenResult();
-      if(!t.claims.email_verified){await user.getIdToken(true);location.reload();}
-      return;
-    }
-  }catch(e){console.warn('[vérif admin]',e);return;}
-  const d=document.createElement('div');d.id='verifAdmin';
-  d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:600;background:#3a2a05;color:#fff;border:1px solid #f5b800;border-radius:14px;padding:14px;';
-  d.innerHTML='<div style="font-weight:800;margin-bottom:10px;">⚠️ E-mail administrateur non vérifié : documents et validations bloqués.</div><button class="btn btn-secondary btn-full" id="vaSend" style="margin-bottom:8px;">📧 Recevoir le lien de vérification</button><button class="btn btn-secondary btn-full" id="vaDone">✅ J\'ai cliqué sur le lien</button>';
-  document.body.appendChild(d);
-  d.querySelector('#vaSend').onclick=async()=>{
-    try{await sendEmailVerification(user);notify('📧','E-mail envoyé','Ouvrez '+user.email+' (vérifiez aussi les spams) et cliquez sur le lien.');}
-    catch(e){notify('❌','Erreur',e.code||e.message);}
-  };
-  d.querySelector('#vaDone').onclick=async()=>{
-    try{await user.reload();
-      if(!user.emailVerified){notify('⚠️','Pas encore vérifié','Cliquez d\'abord sur le lien reçu par e-mail.');return;}
-      await user.getIdToken(true);location.reload();
-    }catch(e){notify('❌','Erreur',e.code||e.message);}
-  };
-  const stop=onAuthStateChanged(auth,u=>{if(!u||u.uid!==user.uid){d.remove();stop();}});
-}
 const docsRef=uid=>doc(db,'users',uid,'private','docs');
 // Admin : déplace les anciens documents hors de la fiche publique
 async function migrerDocs(users){
