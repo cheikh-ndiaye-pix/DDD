@@ -385,7 +385,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     </div>
     <div id="splashPro" style="display:none;flex-direction:column;gap:10px;">
       <div style="text-align:center;font-weight:800;font-size:16px;color:#0f3d24;">Espace receveur</div>
-      <div style="text-align:center;font-size:12px;color:#6b7280;margin-bottom:2px;">Receveur Dakar Dem Dikk</div>
+      <div style="text-align:center;font-size:12px;color:#6b7280;margin-bottom:2px;">Receveur AFTU / CAPTRANS</div>
       <button class="btn btn-full" style="background:#009A44;color:#fff;border:2px solid #009A44;border-radius:14px;padding:15px 18px;font-size:15px;font-weight:700;letter-spacing:.1px;box-shadow:none;" onclick="goAuth('register','receiver')">Créer un compte receveur</button>
       <button class="btn btn-full" style="background:#fff;color:#0b1a40;border:2px solid #d9e2dc;border-radius:14px;padding:15px 18px;font-size:15px;font-weight:700;letter-spacing:.1px;box-shadow:none;" onclick="goAuth('login','receiver')">Se connecter</button>
       <div style="text-align:center;"><button style="background:none;border:none;color:#4b5563;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#FDEF42;text-decoration-thickness:3px;padding:10px;cursor:pointer;font-family:inherit;" onclick="splashView('main')">Retour</button></div>
@@ -422,7 +422,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
     <div id="fieldCni" style="display:none"><div class="input-wrap"><label class="input-label">Numéro de CNI *</label><input class="input-field" id="authCni" inputmode="numeric" placeholder="Numéro inscrit sur votre carte d'identité"/><div style="font-size:11px;color:#888;margin-top:6px;">Un seul compte par carte d'identité et par numéro de téléphone.</div></div></div>
     <div id="fieldAboCGU" style="display:none;margin-bottom:14px;"><div style="background:#FDEF4214;border:1px solid #FDEF4255;border-radius:12px;padding:10px 14px;font-size:12px;line-height:1.6;margin-bottom:8px;"><span id="aboNote" style="display:none;">💳 Abonnement <b>100 FCFA par mois</b>.<br></span>🚫 Une seule inscription par personne.</div><label style="display:flex;gap:8px;font-size:11px;color:#888;line-height:1.5;"><input type="checkbox" id="authAboCGU"/><span>J'accepte les <span onclick="event.preventDefault();openModal('modalCGU')" style="color:#0ea5e9;text-decoration:underline;">Conditions Générales</span> et la <span onclick="event.preventDefault();openModal('modalPrivacy')" style="color:#0ea5e9;text-decoration:underline;">Politique de confidentialité</span>.</span></label></div>
     <div id="fieldsReceiver" style="display:none;">
-      <div style="background:#FF6B0010;border:1px solid #FF6B0033;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#FF6B00;line-height:1.6;">🎫 Receveur Dakar Dem Dikk : indiquez le bus sur lequel vous travaillez. Votre compte est ensuite prêt à encaisser les tickets.</div>
+      <div style="background:#FF6B0010;border:1px solid #FF6B0033;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#FF6B00;line-height:1.6;">🎫 Receveur AFTU / CAPTRANS : indiquez le bus sur lequel vous travaillez. Votre compte est ensuite prêt à encaisser les tickets.</div>
       <div style="background:#0ea5e912;border:1px solid #0ea5e944;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#7dd3fc;line-height:1.7;">
         📋 <b>Prérequis</b><br/>
         • Âge : 18 à 55 ans<br/>
@@ -432,7 +432,8 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
       <div style="background:#1DA1F218;border:1px solid #1DA1F244;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:12px;color:#9bd4ff;line-height:1.6;">📲 <b>Paiements Wave / Orange Money</b><br/>Les clients paieront en scannant votre QR Wave / Orange Money collé dans le bus (ils ne tapent pas votre numéro). Ce numéro sert à retrouver vos paiements : vérifiez que c'est bien celui de votre compte Wave ou Orange Money.</div>
       <div class="input-wrap"><label class="input-label">Opérateur *</label><select class="input-field" id="authRecvPayOp"><option value="">Choisir…</option><option value="wave">🌊 Wave</option><option value="orange">🟠 Orange Money</option><option value="none">Je n'ai ni Wave ni Orange Money</option></select></div>
       <div class="input-wrap" id="authRecvPayNumWrap"><label class="input-label">Numéro Wave / Orange Money (laissez vide si c'est le même que votre téléphone)</label><input class="input-field" id="authRecvPayNum" type="tel" inputmode="tel" placeholder="ex: 77 123 45 67"/></div>
-      <div style="background:#009A4412;border:1px solid #009A4444;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#34d399;line-height:1.6;">🚌 <b>Mon bus Dakar Dem Dikk</b></div>
+      <div style="background:#009A4412;border:1px solid #009A4444;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#34d399;line-height:1.6;">🚌 <b>Mon bus AFTU / CAPTRANS</b></div>
+      <div class="input-wrap"><label class="input-label">GIE *</label><input class="input-field" id="authRecvGie" placeholder="ex: DPL"/></div>
       <div class="input-wrap"><label class="input-label">Numéro du bus (immatriculation) *</label><input class="input-field" id="authRecvVehicle" placeholder="ex: AA80STA" autocapitalize="characters"/></div>
       <div class="input-wrap"><label class="input-label">Ligne *</label><input class="input-field" id="authRecvLigne" placeholder="ex: 23"/></div>
       <div class="input-wrap"><label class="input-label">Trajet (départ → arrivée) *</label><input class="input-field" id="authRecvTrajet" placeholder="ex: Petersen → Guédiawaye"/></div>
@@ -578,7 +579,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
           <div class="card" style="text-align:center;border:1px solid #1DA1F244;"><div style="color:#888;font-size:10px;text-transform:uppercase;">📲 Encaissé numérique</div><div style="color:#1DA1F2;font-weight:900;font-size:20px;margin-top:4px;" id="recvDigitalAmt">0 F</div><div style="color:#888;font-size:11px;margin-top:2px;" id="recvDigitalN">0 ticket</div></div>
           <div class="card" style="text-align:center;border:1px solid #FDEF4244;"><div style="color:#888;font-size:10px;text-transform:uppercase;">💵 Encaissé espèces</div><div style="color:var(--y);font-weight:900;font-size:20px;margin-top:4px;" id="recvCashAmt">0 F</div><div style="color:#888;font-size:11px;margin-top:2px;" id="recvCashN">0 ticket</div></div>
         </div>
-        <button onclick="openRecvVersement()" id="recvVerserBtn" style="width:100%;background:linear-gradient(135deg,#7c3aed,#4c1d95);border:none;border-radius:14px;padding:14px;color:#fff;font-weight:900;font-size:14px;font-family:'Space Grotesk',sans-serif;cursor:pointer;margin-bottom:16px;display:flex;align-items:center;justify-content:center;gap:10px;"><span style="font-size:20px;">📤</span> Verser à Dakar Dem Dikk</button>
+        <button onclick="openRecvVersement()" id="recvVerserBtn" style="width:100%;background:linear-gradient(135deg,#7c3aed,#4c1d95);border:none;border-radius:14px;padding:14px;color:#fff;font-weight:900;font-size:14px;font-family:'Space Grotesk',sans-serif;cursor:pointer;margin-bottom:16px;display:flex;align-items:center;justify-content:center;gap:10px;"><span style="font-size:20px;">📤</span> Verser à AFTU / CAPTRANS</button>
         <button onclick="openCashSale()" style="width:100%;background:linear-gradient(135deg,#FDEF42,#E6BC00);border:none;border-radius:16px;padding:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;color:#06120a;font-weight:900;font-size:14px;font-family:'Space Grotesk',sans-serif;margin-bottom:16px;"><span style="font-size:24px;">💵</span> Vente espèces</button>
         <div id="recvCashToday" style="background:#FDEF4210;border:1px solid #FDEF4233;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#FDEF42;font-weight:700;display:none;"></div>
         <div style="background:#ffffff08;border:1px solid #FF6B0022;border-radius:18px;padding:16px;margin-bottom:16px;">
@@ -594,7 +595,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
         </div>
         <div id="recvAssignCard" style="display:none;background:linear-gradient(135deg,#009A4418,#0ea5e910);border:1.5px solid #009A4455;border-radius:16px;padding:14px 16px;margin-bottom:16px;"><div style="font-size:11px;color:#34d399;font-weight:900;letter-spacing:1.5px;margin-bottom:6px;">✅ MON BUS · DAKAR DEM DIKK</div><div id="recvAssignBody"></div></div>
         <button onclick="openMyDocs()" style="width:100%;background:#0ea5e918;border:1.5px solid #0ea5e966;border-radius:14px;padding:14px;color:#7dd3fc;font-weight:900;font-size:14px;font-family:'Space Grotesk',sans-serif;cursor:pointer;margin-bottom:16px;display:flex;align-items:center;justify-content:center;gap:10px;"><span style="font-size:20px;">📎</span> Mes documents (photo, CNI, diplôme, CV)</button>
-        <div id="recvAutoPayCard" style="background:linear-gradient(135deg,#1DA1F214,#7c3aed10);border:1.5px solid #1DA1F244;border-radius:16px;padding:14px 16px;margin-bottom:16px;">
+        <div id="recvAutoPayCard" style="display:none;background:linear-gradient(135deg,#1DA1F214,#7c3aed10);border:1.5px solid #1DA1F244;border-radius:16px;padding:14px 16px;margin-bottom:16px;">
           <div style="font-weight:800;font-size:14px;margin-bottom:6px;">⚡ Détection automatique des paiements</div>
           <div id="tpAutoStatus" style="font-size:12px;color:#9bc;line-height:1.6;margin-bottom:10px;"></div>
           <div id="tpAutoBtns" style="display:none;gap:8px;flex-wrap:wrap;">
@@ -650,7 +651,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
             <div style="font-size:11px;color:#aaa;margin-top:2px;" id="recvHistComDue">Reste à verser : 0 F</div>
           </div>
         </div>
-        <div id="recvNoVersHint" onclick="openRecvVersement()" style="display:none;cursor:pointer;background:#FF6B0015;border:1px solid #FF6B0044;border-radius:10px;padding:9px 12px;font-size:11.5px;color:#FF6B00;margin-bottom:14px;">Aucun reversement effectué. Utilisez le bouton « Verser à Dakar Dem Dikk ».</div>
+        <div id="recvNoVersHint" onclick="openRecvVersement()" style="display:none;cursor:pointer;background:#FF6B0015;border:1px solid #FF6B0044;border-radius:10px;padding:9px 12px;font-size:11.5px;color:#FF6B00;margin-bottom:14px;">Aucun reversement effectué. Utilisez le bouton « Verser à AFTU / CAPTRANS ».</div>
         <div id="recvReports" style="margin-bottom:22px;"></div>
         <div style="font-weight:900;font-size:18px;margin-bottom:10px;">🎫 Mes ventes</div>
         <div id="recvHistoriqueList"><div style="text-align:center;color:#555;padding:32px 0;font-size:13px;">Chargement…</div></div>
@@ -916,7 +917,7 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
 
   <div style="height:3px;background:linear-gradient(90deg,#009A44 33%,#FDEF42 33% 66%,#DF0024 66%);"></div>
   <div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff10;background:#050f08;position:sticky;top:0;z-index:20;">
-    <div style="font-weight:900;font-size:18px;">🛡️ Admin <span style="color:var(--g)">TataPay</span> <span style="font-size:11px;color:#888;font-weight:700;">Dakar Dem Dikk</span></div>
+    <div style="font-weight:900;font-size:18px;">🛡️ Admin <span style="color:var(--g)">TataPay</span> <span style="font-size:11px;color:#888;font-weight:700;">AFTU / CAPTRANS</span></div>
     <button onclick="doLogout()" style="background:#ffffff10;border:none;border-radius:10px;padding:7px 12px;color:#aaa;font-family:'Space Grotesk',sans-serif;font-size:12px;cursor:pointer;">Déco</button>
   </div>
   <div class="admin-nav">
@@ -1210,8 +1211,8 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
       <p><b>Un seul compte par personne.</b> Il est interdit de s'inscrire plusieurs fois. Une carte d'identité et un numéro de téléphone ne peuvent servir qu'à un seul compte. Les comptes en double ou créés avec de fausses informations peuvent être suspendus.</p>
       <p><b>Abonnement client.</b> Il n’y a pas de mois gratuit. Dès que le service d’abonnement est activé, l'abonnement coûte 100 FCFA par mois, à envoyer par Wave ou Orange Money au 77 860 35 51. Un nouveau compte s’ouvre après le paiement. Pour les comptes existants, un rappel apparaît le 5, un avertissement le 7, et le compte est mis en attente à partir du 10 s'il n'est pas réglé. Il est rouvert après vérification du paiement. Un mois impayé reste dû.</p>
       <p><b>Texte à personnaliser.</b> Ceci est un texte générique de démonstration — remplacez-le par les Conditions Générales d'Utilisation réelles de TataPay avant mise en production.</p>
-      <p>En utilisant TataPay en tant que receveur, vous vous engagez à : effectuer les encaissements de tickets conformément aux tarifs affichés, reverser les recettes à Dakar Dem Dikk selon les modalités fixées par l'entreprise, et signaler toute anomalie technique ou financière à votre dépôt.</p>
-      <p>TataPay se réserve le droit de suspendre un compte en cas de non-respect de ces conditions, de fraude constatée, ou sur demande de Dakar Dem Dikk.</p>
+      <p>En utilisant TataPay en tant que receveur, vous vous engagez à : effectuer les encaissements de tickets conformément aux tarifs affichés, reverser les recettes à AFTU / CAPTRANS selon les modalités fixées par l'entreprise, et signaler toute anomalie technique ou financière à votre dépôt.</p>
+      <p>TataPay se réserve le droit de suspendre un compte en cas de non-respect de ces conditions, de fraude constatée, ou sur demande de AFTU / CAPTRANS.</p>
     </div>
   </div>
 </div>
@@ -1224,8 +1225,8 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
       <p><b>Abonnement client.</b> Il n’y a pas de mois gratuit. Dès que le service d’abonnement est activé, l'abonnement coûte 100 FCFA par mois, à envoyer par Wave ou Orange Money au 77 860 35 51. Un nouveau compte s’ouvre après le paiement. Pour les comptes existants, un rappel apparaît le 5, un avertissement le 7, et le compte est mis en attente à partir du 10 s'il n'est pas réglé. Il est rouvert après vérification du paiement. Un mois impayé reste dû.</p>
       <p><b>Données des clients.</b> Le nom, l'e-mail, le téléphone et les paiements d'abonnement sont enregistrés pour gérer le compte. Le numéro de CNI sert à empêcher les doubles comptes : seule une empreinte numérique est conservée.</p>
       <p><b>Texte à personnaliser.</b> Ceci est un texte générique de démonstration — remplacez-le par la Politique de confidentialité réelle de TataPay avant mise en production.</p>
-      <p>Les données collectées (nom, contact, adresse, photo, pièce d'identité, et le cas échéant diplôme/CV) sont utilisées uniquement pour vérifier votre identité et enregistrer votre compte de receveur Dakar Dem Dikk. Elles ne sont pas partagées avec des tiers en dehors de ce cadre.</p>
-      <p>Vous pouvez demander la suppression de vos documents à Dakar Dem Dikk ou à l'administrateur de la plateforme.</p>
+      <p>Les données collectées (nom, contact, adresse, photo, pièce d'identité, et le cas échéant diplôme/CV) sont utilisées uniquement pour vérifier votre identité et enregistrer votre compte de receveur AFTU / CAPTRANS. Elles ne sont pas partagées avec des tiers en dehors de ce cadre.</p>
+      <p>Vous pouvez demander la suppression de vos documents à AFTU / CAPTRANS ou à l'administrateur de la plateforme.</p>
     </div>
   </div>
 </div>
@@ -1297,12 +1298,12 @@ body.print-qr #qrSheet .qrCell canvas,body.print-qr #qrSheet .qrCell img{width:8
 <div class="modal-overlay" id="modalRecvVersement" style="display:none;" onclick="if(event.target===this)closeModal('modalRecvVersement')">
   <div class="modal-box" onclick="event.stopPropagation()">
     <div style="height:3px;background:linear-gradient(90deg,#7c3aed,#a855f7,#4c1d95);border-radius:24px 24px 0 0;"></div>
-    <div class="modal-header"><div style="font-weight:900;font-size:18px;">📤 Verser à Dakar Dem Dikk</div><button class="modal-close" onclick="closeModal('modalRecvVersement')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-header"><div style="font-weight:900;font-size:18px;">📤 Verser à AFTU / CAPTRANS</div><button class="modal-close" onclick="closeModal('modalRecvVersement')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
     <div class="modal-body">
       <div style="background:#7c3aed15;border:1px solid #7c3aed44;border-radius:14px;padding:14px;margin-bottom:14px;">
         <div style="font-size:11px;color:#a78bfa;font-weight:800;margin-bottom:4px;">Total à verser</div>
         <div style="font-weight:900;font-size:24px;color:#fff;"><span id="recvVersToday">0</span> FCFA</div>
-        <div id="recvVersOwnerInfo" style="font-size:12px;color:#888;margin-top:6px;">Destinataire : <span id="recvVersOwnerName">Dakar Dem Dikk</span></div>
+        <div id="recvVersOwnerInfo" style="font-size:12px;color:#888;margin-top:6px;">Destinataire : <span id="recvVersOwnerName">AFTU / CAPTRANS</span></div>
       </div>
       <div id="recvVersDetail" style="background:#ffffff08;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.9;color:#ddd;"></div>
       <div style="font-size:12px;color:#aaa;margin-bottom:12px;">Que ce soit en espèces ou en numérique, tout est versé d'un coup : vos compteurs repartent à 0.</div>
@@ -1543,7 +1544,7 @@ const _EN={
 'QR Wallet — montrez à un ami':'Wallet QR — show it to a friend','Se déconnecter':'Log out','Se connecter':'Log in',"S'inscrire":'Sign up','Connexion':'Log in','Inscription':'Sign up',
 'Créer mon compte':'Create my account','Déjà inscrit ?':'Already registered?','Pas de compte ?':'No account?','Mot de passe oublié ?':'Forgot password?','Mot de passe *':'Password *','Confirmer *':'Confirm *',
 'Nom complet *':'Full name *','Téléphone *':'Phone *','E-mail *':'Email *','Adresse / Quartier *':'Address / Neighbourhood *','Retour':'Back','← Retour':'← Back','Chargement…':'Loading…','Connexion…':'Signing in…',
-'Espace receveur':'Conductor area','Receveur · S\'inscrire':'Conductor · Sign up','Receveur · Se connecter':'Conductor · Log in','Verser à Dakar Dem Dikk':'Pay in to Dakar Dem Dikk','Mon bus Dakar Dem Dikk':'My Dakar Dem Dikk bus','Numéro du bus (immatriculation) *':'Bus number (plate) *','Ligne *':'Line *','Trajet (départ → arrivée) *':'Route (from → to) *','Dépôt *':'Depot *','Passager':'Passenger','Receveur':'Conductor','Propriétaire':'Owner','Propriétaire / Chauffeur':'Owner / Driver','Directeur':'Director','Chauffeur':'Driver','Espace pro':'Pro area',
+'Espace receveur':'Conductor area','Receveur · S\'inscrire':'Conductor · Sign up','Receveur · Se connecter':'Conductor · Log in','Verser à AFTU / CAPTRANS':'Pay in to AFTU / CAPTRANS','Mon bus AFTU / CAPTRANS':'My AFTU / CAPTRANS bus','Numéro du bus (immatriculation) *':'Bus number (plate) *','Ligne *':'Line *','Trajet (départ → arrivée) *':'Route (from → to) *','Dépôt *':'Depot *','Passager':'Passenger','Receveur':'Conductor','Propriétaire':'Owner','Propriétaire / Chauffeur':'Owner / Driver','Directeur':'Director','Chauffeur':'Driver','Espace pro':'Pro area',
 "Passager · S'inscrire":'Passenger · Sign up','Passager · Se connecter':'Passenger · Log in',"Déjà inscrit ? Choisissez votre rôle puis « Se connecter ».":'Already registered? Choose your role, then “Log in”.',
 'Vous êtes…':'You are…','(changeable à tout moment)':'(can be changed at any time)','En attente':'Pending','Votre demande est en cours de traitement.':'Your request is being processed.',
 'Scanner QR':'Scan QR','Pointez vers le QR Code':'Point at the QR code','Itinéraire de mon trajet':'My trip route',
@@ -1843,11 +1844,11 @@ window.doAuth=async()=>{
         loader('Finalisation…');
         const walletId='RV-'+uid.slice(0,6).toUpperCase();
         const _g2=id=>(document.getElementById(id)?.value||'').trim();
-        const busInfo={gie:'Dakar Dem Dikk',vehicle:_g2('authRecvVehicle').toUpperCase().replace(/\s+/g,''),ligne:_g2('authRecvLigne'),trajet:_g2('authRecvTrajet'),section:1,zone:_g2('authRecvZone')};
+        const busInfo={gie:_g2('authRecvGie').trim()||'AFTU / CAPTRANS',vehicle:_g2('authRecvVehicle').toUpperCase().replace(/\s+/g,''),ligne:_g2('authRecvLigne'),trajet:_g2('authRecvTrajet'),section:1,zone:_g2('authRecvZone')};
         const recvDoc={walletId,name,email,phone,role:'receiver',status:'pending',directeurUid:'',address,...(payNum?{payNumber:payNum,payOp:payOpSel}:{}),...busInfo,today:0,count:0,balance:0,linkedOwnerUids:[],pendingOwnerUids:[],approvedOwnerUids:[],createdAt:serverTimestamp()};
         try{await setDoc(doc(db,'users',uid),recvDoc);}
         catch(eAct){
-          // Les règles du serveur peuvent refuser l'activation automatique : on crée alors le compte « en attente » de validation Dakar Dem Dikk
+          // Les règles du serveur peuvent refuser l'activation automatique : on crée alors le compte « en attente » de validation AFTU / CAPTRANS
           console.warn('[receveur] activation directe refusée, repli en attente',eAct);
           await setDoc(doc(db,'users',uid),{...recvDoc,status:'pending'});
         }
@@ -1954,7 +1955,7 @@ window.doGuest=async()=>{
     if(!ex.exists()){
       if(gRole==='receiver'){
         const walletId='RV-'+uid.slice(0,6).toUpperCase();
-        const gDoc={walletId,name:'Receveur invité',email:'',phone:'',role:'receiver',status:'approved',guest:true,directeurUid:'',address:'',gie:'Dakar Dem Dikk',vehicle:'',ligne:'',trajet:'',section:1,zone:'',today:0,count:0,balance:0,linkedOwnerUids:[],pendingOwnerUids:[],approvedOwnerUids:[],createdAt:serverTimestamp()};
+        const gDoc={walletId,name:'Receveur invité',email:'',phone:'',role:'receiver',status:'approved',guest:true,directeurUid:'',address:'',gie:'AFTU / CAPTRANS',vehicle:'',ligne:'',trajet:'',section:1,zone:'',today:0,count:0,balance:0,linkedOwnerUids:[],pendingOwnerUids:[],approvedOwnerUids:[],createdAt:serverTimestamp()};
         try{await setDoc(doc(db,'users',uid),gDoc);}
         catch(eAct){console.warn('[receveur invité] activation refusée, repli en attente',eAct);await setDoc(doc(db,'users',uid),{...gDoc,status:'pending'});}
         await setDoc(doc(db,'wallets',walletId),{uid,role:'receiver'});
@@ -2209,11 +2210,11 @@ function loginUI(){
     if(p.status==='pending'){
     const icons={receiver:'🎫'};
     const titles={receiver:'Inscription en attente'};
-    const bodies={receiver:'Dakar Dem Dikk va valider votre compte receveur.'};
+    const bodies={receiver:'AFTU / CAPTRANS va valider votre compte receveur.'};
     document.getElementById('pendingIcon').textContent=icons[p.role]||'⏳';
     document.getElementById('pendingTitle').textContent=titles[p.role]||'En attente';
     document.getElementById('pendingBody').textContent=bodies[p.role]||'En attente de validation.';
-    if(p.role==='receiver'){document.getElementById('pendingBody').innerHTML=`Votre inscription est en cours de validation par Dakar Dem Dikk.<br><br>Dès qu'elle est validée, cet écran s'ouvre tout seul sur votre espace receveur.`;watchReceiverApproval(S.uid);}
+    if(p.role==='receiver'){document.getElementById('pendingBody').innerHTML=`Votre inscription est en cours de validation par AFTU / CAPTRANS.<br><br>Dès qu'elle est validée, cet écran s'ouvre tout seul sur votre espace receveur.`;watchReceiverApproval(S.uid);}
     show('screenPending');loader('',false);return;
   }
   if(p.status==='rejected'){document.getElementById('pendingIcon').textContent='❌';document.getElementById('pendingTitle').textContent='Demande refusée';document.getElementById('pendingBody').textContent='Contactez l\'administrateur.';show('screenPending');loader('',false);return;}
@@ -2232,14 +2233,14 @@ function loginUI(){
     const _cachedActive=getCachedActiveTicket();if(_cachedActive)showDescendBtn(_cachedActive);
   }else if(S.role==='receiver'&&p.status==='approved'){
     document.getElementById('recvGreet').textContent=p.name;
-    document.getElementById('recvInfoLine').textContent=`${p.gie||'Dakar Dem Dikk'} = ${p.vehicle||'—'} = Ligne:${p.ligne||'—'} · ${p.trajet||''} · Dépôt:${p.zone||'—'}`;
+    document.getElementById('recvInfoLine').textContent=`${p.gie||'AFTU / CAPTRANS'} = ${p.vehicle||'—'} = Ligne:${p.ligne||'—'} · ${p.trajet||''} · Dépôt:${p.zone||'—'}`;
     const verserBtn=document.getElementById('recvVerserBtn');
     if(verserBtn){
       verserBtn.disabled=false;
       verserBtn.style.opacity='1';
       verserBtn.style.cursor='pointer';
       verserBtn.title='';
-      verserBtn.innerHTML='<span style="font-size:20px;">📤</span> Verser à Dakar Dem Dikk';
+      verserBtn.innerHTML='<span style="font-size:20px;">📤</span> Verser à AFTU / CAPTRANS';
     }
     renderMerchantQR('recvBusQRWrap',p,160);
     renderRecvAssignment(p);
@@ -2283,7 +2284,7 @@ async function renderRecvAssignment(p){
   if(!(p.gie||p.vehicle||p.ligne)){box.style.display='none';return;}
   const row=(ic,l,v)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff0d;font-size:13px;"><span style="color:#888;white-space:nowrap;">${ic} ${l}</span><span style="font-weight:800;color:#e2e8f0;text-align:right;">${_escH(v||'—')}</span></div>`;
   const draw=(ownerName,ownerPhone)=>{
-    body.innerHTML=row('🏢','Société',p.gie||'Dakar Dem Dikk')+row('🚌','Bus',p.vehicle)+row('🔢','Ligne',p.ligne)+row('🛣️','Trajet',p.trajet)+row('🗺️','Dépôt',p.zone);
+    body.innerHTML=row('🏢','Société',p.gie||'AFTU / CAPTRANS')+row('🚌','Bus',p.vehicle)+row('🔢','Ligne',p.ligne)+row('🛣️','Trajet',p.trajet)+row('🗺️','Dépôt',p.zone);
     box.style.display='block';
   };
   draw(p.approvedOwnerName||'',p.approvedOwnerPhone||'');
@@ -4132,7 +4133,7 @@ window.openRecvVersement=async()=>{
   document.getElementById('recvVersToday').textContent=fmt(digital+cash);
   document.getElementById('recvVersDetail').innerHTML=`💵 Espèces à remettre : <strong>${fmt(cash)} F</strong><br>📲 Solde numérique : <strong>${fmt(digital)} F</strong>${fee>0?`<br>🟡 Service TataPay : <strong>${fmt(fee)} F</strong> (remis à 0 aussi)`:''}`;
   document.getElementById('recvVersNote').value='';
-  let ownerName='Dakar Dem Dikk';
+  let ownerName='AFTU / CAPTRANS';
   if(ownerUid){try{const o=await getDoc(doc(db,'users',ownerUid));if(o.exists()){const od=o.data();ownerName=`${od.name||'—'} · ${od.company||od.gie||''}`;}}catch(e){}}
   document.getElementById('recvVersOwnerName').textContent=ownerName;
   openModal('modalRecvVersement');
@@ -4156,7 +4157,7 @@ window.doRecvVersement=async()=>{
       tot={digital,cash,fee};
       // Tout repart à 0 : solde numérique, espèces à remettre, espèces en attente, service TataPay.
       tx.update(doc(db,'users',S.uid),{balance:increment(-digital),cashDue:increment(-cash),cashPending:increment(-pend),tatapayDue:increment(-fee),opCol:'versements',opId:vRef.id});
-      tx.set(doc(collection(db,'users',S.uid,'history')),{type:'versement_out',label:'Versement Dakar Dem Dikk — '+ref,amount:-(digital+cash),ref,ts:serverTimestamp()});
+      tx.set(doc(collection(db,'users',S.uid,'history')),{type:'versement_out',label:'Versement AFTU / CAPTRANS — '+ref,amount:-(digital+cash),ref,ts:serverTimestamp()});
       if(ownerUid&&digital>0){
         tx.update(doc(db,'users',ownerUid),{balance:increment(digital),opCol:'versements',opId:vRef.id});
         tx.set(doc(collection(db,'users',ownerUid,'history')),{type:'versement_in',label:'Versement reçu de '+(S.profile?.name||'receveur'),amount:digital,ref,ts:serverTimestamp()});
@@ -4386,6 +4387,38 @@ function attachPassNotifListener(){
 }
 
 let adminAllUsers=[],adminAllWithdrawals=[];
+// ── Nouveaux inscrits : notification admin + point vert 7 jours ──
+const NV_7J=7*86400000;
+const nvMs=u=>u.createdAt?.toMillis?.()||(u.createdAt?.seconds||0)*1000;
+const nvNouveau=u=>nvMs(u)>Date.now()-NV_7J;
+let nvStop=null,nvListe=[],nvDernier=0;
+const nvVu=()=>{try{return +localStorage.getItem('tp_admin_vu')||0;}catch(e){return 0;}};
+function nvBadge(){
+  const n=nvListe.filter(u=>nvMs(u)>nvVu()).length;
+  const btn=document.querySelector('[onclick*="switchAdminTab(\'users\')"]');
+  if(btn){btn.querySelector('.nv-b')?.remove();if(n)btn.insertAdjacentHTML('beforeend',` <span class="nv-b" style="background:#DF0024;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;">${n}</span>`);}
+  return n;
+}
+function nvWatch(){
+  if(nvStop)return;
+  nvStop=onSnapshot(query(collection(db,'users'),where('createdAt','>',new Date(Date.now()-NV_7J))),snap=>{
+    nvListe=snap.docs.map(d=>({id:d.id,...d.data()}));
+    const ajout=nvListe.filter(u=>!adminAllUsers.some(x=>x.id===u.id));
+    if(ajout.length){adminAllUsers.push(...ajout);renderUsersList();}
+    const n=nvBadge();
+    if(n>nvDernier)notify('🆕',n>1?`${n} nouveaux inscrits`:'1 nouvel inscrit','Voir dans Clients et receveurs');
+    nvDernier=n;
+  },e=>console.warn('[nouveaux]',e));
+}
+function nvPoints(){
+  for(const u of adminGetVisibleFilteredUsers().filter(nvNouveau)){
+    const el=document.querySelector(`#adminUsersList [onclick*="'${u.id}'"],#adminUsersList [onchange*="'${u.id}'"]`);
+    el?.insertAdjacentHTML('beforebegin','<span title="Nouveau" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:6px;flex-shrink:0;"></span>');
+  }
+}
+document.addEventListener('click',e=>{if(e.target.closest?.('[onclick*="switchAdminTab(\'users\')"]')){try{localStorage.setItem('tp_admin_vu',Date.now());}catch(x){}nvDernier=0;nvBadge();}});
+auth.onAuthStateChanged(()=>{if(nvStop){nvStop();nvStop=null;}nvListe=[];nvDernier=0;});
+
 let adminCurrentRoleFilter='all',adminCurrentWdFilter='pending';
 window.switchAdminTab=(tab)=>{if(tab==='voix')renderAdminVoices();document.querySelectorAll('.admin-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.admin-nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('adminTab-'+tab)?.classList.add('active');document.querySelectorAll('.admin-nav-btn').forEach(b=>{const oc=b.getAttribute('onclick')||'';if(oc.includes("switchAdminTab('"+tab+"'"))b.classList.add('active');});};
 // Annuaire public : uniquement nom + organisation des directeurs approuvés
@@ -4442,18 +4475,20 @@ async function loadAdminDashboard(){
     try{const tc=await getCountFromServer(collection(db,'tickets'));document.getElementById('aStat-tickets').textContent=tc.data().count;}catch(e){document.getElementById('aStat-tickets').textContent='—';}
     try{const wdSnap=await getDocs(collection(db,'withdrawal_requests'));adminAllWithdrawals=wdSnap.docs.map(d=>({id:d.id,...d.data()}));}catch(e){console.warn('[admin] withdrawal_requests',e);adminAllWithdrawals=[];}
     adminAllWithdrawals.push(...await loadServerPayouts());document.getElementById('aStat-withdraws').textContent=adminAllWithdrawals.filter(w=>w.status==='pending').length;
-    renderDashPending();renderOwnersList();renderDirecteursList();renderUsersList();renderWithdrawalsList();
+    renderDashPending();renderOwnersList();renderDirecteursList();renderUsersList();renderWithdrawalsList();nvWatch();
   }catch(e){console.error('Admin dashboard error:',e);notify('❌','Erreur admin',e.code||e.message);}
 }
-function renderDashPending(){const pendingDirs=adminAllUsers.filter(u=>u.status==='pending'&&u.role==='receiver');const cont=document.getElementById('adminDashPending');if(!pendingDirs.length){cont.innerHTML='<div style="text-align:center;color:#555;padding:16px;font-size:13px;">Aucun receveur en attente ✅</div>';return;}cont.innerHTML=pendingDirs.map(u=>renderAdminUserCard(u,true)).join('');}
+function dateInscription(u){const d=u.createdAt?.toDate?.();return d?d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'—';}
+function renderDashNouveaux(){let box=document.getElementById('adminDashNouveaux');if(!box){box=document.createElement('div');box.id='adminDashNouveaux';box.style.marginBottom='16px';document.getElementById('adminDashPending').before(box);}const t=u=>u.createdAt?.toMillis?.()||0;const list=adminAllUsers.filter(t).sort((a,b)=>t(b)-t(a)).slice(0,20);box.innerHTML='<div style="font-weight:800;margin-bottom:8px;">🆕 Nouveaux inscrits</div>'+(list.map(u=>`<div class="admin-user-card"><div style="font-weight:800;font-size:14px;">${_escH(u.name||'—')}${u.guest?' (invité)':''}</div><div style="font-size:11px;color:#888;">${roleBadge(u.role)} 📅 Inscrit le ${dateInscription(u)}</div></div>`).join('')||'<div style="color:#555;font-size:13px;">Aucun inscrit</div>');}
+function renderDashPending(){renderDashNouveaux();const pendingDirs=adminAllUsers.filter(u=>u.status==='pending'&&u.role==='receiver');const cont=document.getElementById('adminDashPending');if(!pendingDirs.length){cont.innerHTML='<div style="text-align:center;color:#555;padding:16px;font-size:13px;">Aucun receveur en attente ✅</div>';return;}cont.innerHTML=pendingDirs.map(u=>renderAdminUserCard(u,true)).join('');}
 function renderAdminUserCard(u,compact=false,selectable=false){
-  const date=u.createdAt?.toDate?.()?.toLocaleDateString('fr-FR')||'—';
+  const date=dateInscription(u);
   const extraInfo=u.role==='owner'?`<div style="font-size:11px;color:#888;">GIE: ${u.company||'—'}</div>`:u.role==='receiver'?`<div style="font-size:11px;color:#888;">CNI: ${u.cni||'—'} · ${_escH(u.address||'—')}</div>`:u.role==='chauffeur'?`<div style="font-size:11px;color:#888;">CNI: ${u.cni||'—'} · Bus: ${_escH(u.vehicle||'—')}</div>`:u.role==='directeur'?`<div style="font-size:11px;color:#888;">Org: ${u.org||'—'}</div>`:'';
   const busInfo=(u.role==='receiver'||u.role==='chauffeur')&&u.gie?`<div style="font-size:11px;color:#009A44;margin-top:2px;">🚌 ${_escH(u.gie)} · ${_escH(u.vehicle)} · Ligne ${_escH(u.ligne)}</div>`:'';
   const linkedInfo=u.role==='receiver'&&(u.linkedOwnerUids||[]).length?`<div style="font-size:11px;color:#FF6B00;margin-top:2px;">🔗 ${(u.linkedOwnerUids||[]).length} propriétaire(s) lié(s)</div>`:'';
   const actions=buildAdminActions(u);
   const checkbox=selectable?`<input type="checkbox" class="admin-select-cb" data-uid="${u.id}" ${adminSelectedUsers.has(u.id)?'checked':''} onchange="adminToggleUserCheck('${u.id}')" style="width:18px;height:18px;margin-right:10px;margin-top:2px;cursor:pointer;flex-shrink:0;"/>`:'';
-  return`<div class="admin-user-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;"><div style="display:flex;flex:1;min-width:0;">${checkbox}<div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:14px;">${_escH(u.name||'—')}</div><div style="font-size:11px;color:#888;">${_escH(u.email||'—')}</div>${extraInfo}${busInfo}${linkedInfo}<div style="font-size:11px;color:#666;margin-top:2px;">📅 ${date}${u.role==='directeur'?'':` · Solde: ${fmt(u.balance)} FCFA`}</div></div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">${statusBadge(u.status)}${roleBadge(u.role)}</div></div>${!compact?`<div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#666;margin-bottom:8px;">${_escH(u.walletId||'—')} · ${_escH(u.phone||'—')}</div>`:''}<div class="admin-action-row">${actions}</div></div>`;
+  return`<div class="admin-user-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;"><div style="display:flex;flex:1;min-width:0;">${checkbox}<div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:14px;">${_escH(u.name||'—')}</div><div style="font-size:11px;color:#888;">${_escH(u.email||'—')}</div>${extraInfo}${busInfo}${linkedInfo}<div style="font-size:11px;color:#666;margin-top:2px;">📅 Inscrit le ${date}${u.role==='directeur'?'':` · Solde: ${fmt(u.balance)} FCFA`}</div></div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">${statusBadge(u.status)}${roleBadge(u.role)}</div></div>${!compact?`<div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#666;margin-bottom:8px;">${_escH(u.walletId||'—')} · ${_escH(u.phone||'—')}</div>`:''}<div class="admin-action-row">${actions}</div></div>`;
 }
 function buildAdminActions(u){
   const docsBtn=u.role==='receiver'?`<button class="admin-action-btn btn-info" onclick="event.stopPropagation();adminVoirDocs('${u.id}')">📎 Documents</button>`:'';
@@ -4487,7 +4522,7 @@ window.showAdminUserDetail=async(uid,withFinance=false)=>{
     const showFinance=u.role!=='directeur';
     let hist=[];
     if(showFinance){const histSnap=await getDocs(query(collection(db,'users',uid,'history'),orderBy('ts','desc'),limit(10)));hist=histSnap.docs.map(d=>d.data());}
-    const date=u.createdAt?.toDate?.()?.toLocaleDateString('fr-FR')||'—';
+    const date=dateInscription(u);
     let html=`<div style="text-align:center;margin-bottom:16px;"><div style="width:60px;height:60px;border-radius:30px;background:#009A4422;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 8px;">${{passenger:'🧍',receiver:'🎫',owner:'🚌',chauffeur:'👨‍✈️',directeur:'🏢'}[u.role]||'👤'}</div><div style="font-weight:900;font-size:18px;">${_escH(u.name||'—')}</div><div style="color:#888;font-size:13px;">${_escH(u.email||'—')}</div><div style="margin-top:8px;display:flex;gap:8px;justify-content:center;">${statusBadge(u.status)}${roleBadge(u.role)}</div></div><div style="background:#0f2016;border-radius:14px;padding:14px;margin-bottom:14px;"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div><div style="font-size:10px;color:#666;text-transform:uppercase;">Wallet</div><div style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;">${_escH(u.walletId||'—')}</div></div>${u.role==='directeur'?'':`<div><div style="font-size:10px;color:#666;text-transform:uppercase;">Solde</div><div style="font-weight:900;font-size:16px;color:#FDEF42;">${fmt(u.balance)+' F'}</div></div>`}<div><div style="font-size:10px;color:#666;text-transform:uppercase;">Tél.</div><div style="font-size:12px;">${_escH(u.phone||'—')}</div></div><div><div style="font-size:10px;color:#666;text-transform:uppercase;">Inscrit</div><div style="font-size:12px;">${date}</div></div>${u.role==='receiver'||u.role==='chauffeur'?`<div><div style="font-size:10px;color:#666;text-transform:uppercase;">Bus</div><div style="font-size:12px;">${_escH(u.vehicle||'—')} · ${_escH(u.gie||'—')}</div></div><div><div style="font-size:10px;color:#666;text-transform:uppercase;">${u.role==='receiver'?'Proprios liés':'Receveur'}</div><div style="font-size:12px;color:#FF6B00;font-weight:700;">${u.role==='receiver'?(u.linkedOwnerUids||[]).length:(u.receiverUid?'Assigné':'—')}</div></div>`:''}</div></div>`;
     if(hist.length){html+=`<div style="font-weight:800;font-size:13px;margin-bottom:8px;color:#aaa;">Dernières transactions</div>`;hist.forEach(h=>{const pos=h.amount>0;html+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff08;"><div style="font-size:12px;color:#aaa;">${_escH(h.label||'—')}</div><div style="font-weight:800;font-size:13px;color:${pos?'#009A44':'#DF0024'};">${pos?'+':''}${fmt(h.amount)} F</div></div>`;});}
     html+=`<div class="admin-action-row" style="margin-top:16px;">${buildAdminActions(u)}</div>`;
@@ -4509,7 +4544,8 @@ function renderOwnersList(){const owners=adminAllUsers.filter(u=>u.role==='owner
 function renderDirecteursList(){const dirs=adminAllUsers.filter(u=>u.role==='directeur');const q=(document.getElementById('directeurSearch')?.value||'').toLowerCase();const filtered=q?dirs.filter(u=>(u.name+u.email+(u.org||'')).toLowerCase().includes(q)):dirs;const cont=document.getElementById('adminDirecteursList');if(!filtered.length){cont.innerHTML='<div style="text-align:center;color:#555;padding:30px;font-size:13px;">Aucun directeur</div>';return;}cont.innerHTML=filtered.map(u=>renderAdminUserCard(u)).join('');}
 let adminSelectedUsers=new Set();
 function adminGetVisibleFilteredUsers(){let users=adminAllUsers;if(adminCurrentRoleFilter!=='all')users=users.filter(u=>u.role===adminCurrentRoleFilter);const q=(document.getElementById('userSearch')?.value||'').toLowerCase();if(q)users=users.filter(u=>(u.name+u.email+(u.walletId||'')).toLowerCase().includes(q));return users;}
-function renderUsersList(){const users=adminGetVisibleFilteredUsers();const cont=document.getElementById('adminUsersList');cont.innerHTML=`<div style="color:#888;font-size:12px;margin-bottom:12px;">${users.length} utilisateur(s)</div>`;if(!users.length){cont.innerHTML+='<div style="text-align:center;color:#555;padding:30px;font-size:13px;">Aucun utilisateur</div>';updateAdminBulkBar();updateAdminSelectAllLabel();return;}cont.innerHTML+=users.map(u=>renderAdminUserCard(u,false,true)).join('');updateAdminBulkBar();updateAdminSelectAllLabel();}
+function renderUsersList(){nvCarte();nvPoints();}
+function nvCarte(){const users=adminGetVisibleFilteredUsers();const cont=document.getElementById('adminUsersList');cont.innerHTML=`<div style="color:#888;font-size:12px;margin-bottom:12px;">${users.length} utilisateur(s)</div>`;if(!users.length){cont.innerHTML+='<div style="text-align:center;color:#555;padding:30px;font-size:13px;">Aucun utilisateur</div>';updateAdminBulkBar();updateAdminSelectAllLabel();return;}cont.innerHTML+=users.map(u=>renderAdminUserCard(u,false,true)).join('');updateAdminBulkBar();updateAdminSelectAllLabel();}
 window.adminToggleUserCheck=(uid)=>{if(adminSelectedUsers.has(uid))adminSelectedUsers.delete(uid);else adminSelectedUsers.add(uid);updateAdminBulkBar();updateAdminSelectAllLabel();};
 window.adminToggleSelectAll=()=>{
   const users=adminGetVisibleFilteredUsers();
@@ -6257,7 +6293,7 @@ async function tpRenderCard(){
   const st=document.getElementById('tpAutoStatus'),btns=document.getElementById('tpAutoBtns'),tb=document.getElementById('tpToggleBtn');
   if(!st)return;
   const P=tpPlugin();
-  if(!P){st.innerHTML='Disponible dans l\'application Android TataPay : elle lit les SMS Wave / Orange Money reçus et valide les tickets toute seule.';if(btns)btns.style.display='none';return;}
+  if(!P){const c=document.getElementById('recvAutoPayCard');if(c)c.style.display='none';return;}{const c=document.getElementById('recvAutoPayCard');if(c)c.style.display='block';}
   let a={sms:false,notif:false};try{a=await P.status();}catch(e){}
   st.innerHTML=(tpOn()?'🟢 Activée':'⏸️ En pause')+' · SMS : '+(a.sms?'✅':'❌')+' · Notifications : '+(a.notif?'✅':'❌');
   if(btns)btns.style.display='flex';if(tb)tb.textContent=tpOn()?'⏸️ Désactiver':'▶️ Activer';
@@ -6764,12 +6800,12 @@ async function loadPassTickets(){
 // ── Modèles de tickets (gérés par l'admin) ──
 const TM_BODY='GIE:{gie} = {bus} = Ligne:{ligne}\nTrajet: {depart}-->{arrivee}\nSection: {section} == Prix: {prix} FCFA\nDate: {date} {heure}\nSN: {sn} == Zone:{zone}';
 const TM_BASE={
-  ddd:{nom:'Dakar Dem Dikk',entete:'== DAKAR DEM DIKK ==',corps:'Bus: {bus} = Ligne: {ligne}\nDe: {depart}\nA: {arrivee}\nSection: {section}\nPRIX: {prix} FCFA\n{date} à {heure}\nTicket N° {sn} - Zone {zone}\nDëm ak jàmm !',cibles:'Dakar Dem Dikk',gie:'',defaut:true}
+  ddd:{nom:'AFTU / CAPTRANS',entete:'== TATAPAY = AFTU = CAPTRANS ==',corps:TM_BODY,cibles:'',gie:'',defaut:true}
 };
-let TM=(()=>{try{return{...TM_BASE,...JSON.parse(localStorage.getItem('tp_tm')||'{}')};}catch(e){return{...TM_BASE};}})();
+let TM=(()=>{try{return{...TM_BASE,...JSON.parse(localStorage.getItem('tp_tm_aftu')||'{}')};}catch(e){return{...TM_BASE};}})();
 delete TM.aftu;
 let tmStop=null;
-auth.onAuthStateChanged(u=>{if(tmStop){tmStop();tmStop=null;}if(u)tmStop=onSnapshot(doc(db,'config','ticketModels'),s=>{TM={...TM_BASE,...(s.data()?.models||{})};delete TM.aftu;try{localStorage.setItem('tp_tm',JSON.stringify(TM));}catch(e){}},e=>console.warn('[modèles]',e));});
+auth.onAuthStateChanged(u=>{if(tmStop){tmStop();tmStop=null;}if(u)tmStop=onSnapshot(doc(db,'config','ticketModelsAftu'),s=>{TM={...TM_BASE,...(s.data()?.models||{})};delete TM.aftu;try{localStorage.setItem('tp_tm_aftu',JSON.stringify(TM));}catch(e){}},e=>console.warn('[modèles]',e));});
 function tmFind(t){
   const n=v=>String(v||'').trim().toLowerCase(),all=Object.values(TM);
   for(const v of [n(t.vehicle),'ligne:'+n(t.ligne),n(t.gie)]){const m=all.find(x=>String(x.cibles||'').split(',').some(c=>n(c).replace(/\s*:\s*/,':')===v&&v));if(m)return m;}
@@ -6795,7 +6831,7 @@ window.tmSave=async()=>{
   const id=tmEl('id').value==='new'?'m'+Date.now():tmEl('id').value,m=tmRead(),all={...TM};
   if(m.defaut)for(const k in all)all[k]={...all[k],defaut:false};
   all[id]=m;
-  try{await setDoc(doc(db,'config','ticketModels'),{models:all});TM=all;notify('✅','Modèle enregistré',m.nom);tmOpen(id);}
+  try{await setDoc(doc(db,'config','ticketModelsAftu'),{models:all});TM=all;notify('✅','Modèle enregistré',m.nom);tmOpen(id);}
   catch(e){notify('❌','Modèle non enregistré',e.code||e.message);}
 };
 window.showTicketData=(t)=>{
